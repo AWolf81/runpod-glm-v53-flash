@@ -4,4 +4,5 @@
 !THIRD_PARTY.md
 !pins.env
 !entrypoint.sh
-!docker/Dockerfile
+!third_party/recipe/**
+!third_party/recipe

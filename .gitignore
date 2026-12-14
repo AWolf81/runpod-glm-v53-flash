@@ -3,8 +3,9 @@
 .env.*
 !.env.example
 
-# Mia's recipe: checked out by the build at the pinned commit, not committed
+# Mia's recipe and the files copied from it: made by the build at the pinned commit, not committed
 recipe/
+third_party/
 
 # Models and local build output
 model/

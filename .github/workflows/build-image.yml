@@ -67,18 +67,29 @@ jobs:
           grep -q "$TF_REF" scripts/config.sh \
             || { echo "::error::scripts/config.sh no longer pins TF_REF=$TF_REF"; grep -n TF_REF scripts/config.sh || true; exit 1; }
           # Every build arg we pass must exist in the Dockerfile, or buildx ignores it silently
-          for a in TF_REF ZIG_CPU TOOLS SM WITH_VIDEO; do
+          for a in TF_REPO TF_REF ZIG_VERSION ZIG_SHA256 SM PATCHES_HASH ZIG_CPU TOOLS WITH_VIDEO; do
             grep -qE "^ARG ${a}([= ]|$)" docker/Dockerfile \
               || { echo "::error::recipe docker/Dockerfile has no ARG $a"; exit 1; }
           done
           echo "Patches applied in this order:"; ls -1 patches/engine/*.patch
 
+      - name: Read the recipe's build settings
+        run: |
+          set -euo pipefail
+          # The same values and image hash Mia's start.sh would use (config.sh, prepare.sh --label)
+          bash -c 'source recipe/scripts/config.sh
+                   printf "TF_REPO=%s\nZIG_VERSION=%s\nZIG_SHA256=%s\nSM=%s\n" "$TF_REPO" "$ZIG_VERSION" "$ZIG_SHA256" "$SM"' \
+            | tee -a "$GITHUB_ENV"
+          echo "PATCHES_HASH=$(bash recipe/scripts/prepare.sh --label)" | tee -a "$GITHUB_ENV"
+          # Files our stage needs; the recipe's .dockerignore keeps them out of its own context
+          mkdir -p third_party/recipe
+          cp -r recipe/LICENSE recipe/NOTICE.md recipe/CREDITS.md recipe/templates third_party/recipe/
+
       - name: Compute image tag
         id: tag
         run: |
           set -euo pipefail
-          patches=$(cat recipe/patches/engine/*.patch | sha256sum | cut -c1-8)
-          tag="${RECIPE_COMMIT:0:12}-${patches}-g${GITHUB_SHA:0:7}"
+          tag="${RECIPE_COMMIT:0:12}-${PATCHES_HASH}-g${GITHUB_SHA:0:7}"
           [[ "${{ inputs.tools || '1' }}" == 0 ]] && tag="${tag}-slim"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "IMAGE_TAG=$tag" >> "$GITHUB_ENV"
@@ -133,6 +144,7 @@ jobs:
             echo "|---|---|"
             echo "| Recipe | \`${RECIPE_COMMIT}\` |"
             echo "| TensorFold | \`${TF_REF}\` |"
+            echo "| Patches hash (Mia's tf.patches) | \`${PATCHES_HASH}\` |"
             echo "| TOOLS | \`${{ inputs.tools || '1' }}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
           df -h /mnt

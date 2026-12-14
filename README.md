@@ -38,6 +38,9 @@ Local build, if needed:
 ```bash
 set -a; . ./pins.env; set +a
 git clone "https://github.com/$RECIPE_REPO" recipe && git -C recipe checkout "$RECIPE_COMMIT"
+export TF_REPO ZIG_VERSION ZIG_SHA256 SM && . recipe/scripts/config.sh
+export PATCHES_HASH="$(bash recipe/scripts/prepare.sh --label)"
+mkdir -p third_party/recipe && cp -r recipe/{LICENSE,NOTICE.md,CREDITS.md,templates} third_party/recipe/
 docker buildx bake --load runpod
 ```
 
@@ -64,9 +67,31 @@ docker buildx bake --load runpod
 | `GPU_PRICE_PER_HR` | `5.44` | only for the cost lines in the log |
 | `HF_TOKEN` | not set | only for gated weights or rate limits |
 | `FORCE_DOWNLOAD` | `0` | `1` downloads the weights again |
+| `SERVED_NAME` | `GLM-5.3-Flash` | model name in the API |
+| `VISION` | `1` | images through rank 0's vision tower (no video) |
+| `KV`, `KV_PAGES`, `DENSE`, `HEAD`, `MEMORY_RESERVE_GIB`, `MAX_TOKENS`, `PROMPT_CACHE_GIB`, `SERVE_EXTRA_ARGS` | Mia's defaults | same meaning as in her `scripts/config.sh` |
 
-Logs go to the pod log and to `/workspace/logs/` (`entrypoint-*.log`, `rank0.log`, `rank1.log`,
-`gpu-topo.txt`, `capabilities.json`).
+Any other `TF_*`, `TENSORFOLD_*` or `NCCL_*` variable reaches the ranks unchanged.
+
+How a boot works ([entrypoint.sh](entrypoint.sh), the in-container part of Mia's `start.sh`):
+
+1. Checks the API key, two GPUs with 88 GB free each, a CUDA 13 driver, `/dev/shm` and host memory.
+2. Downloads the checkpoint (and DFlash2 with `DRAFTER=dflash2`) to `/workspace` at the pinned
+   revisions, once. The log shows the speed and the GPU cost of the download.
+3. Adds `quantization_config.bits: 4` to a copy of `config.json` (the engine's check wants it for
+   the mixed-width EXL3 quant) and serves the checkpoint through a directory of symlinks with that
+   copy, `/workspace/.state/model-view`. Mia's start.sh bind-mounts the copy instead, which a RunPod
+   container cannot. Writes her chat template with the effort line only for thinking requests.
+4. Starts rank 1 (GPU 1), then rank 0 (GPU 0, HTTP), and waits for `/health`. With `CONTEXT=auto`
+   it tries 1M tokens first; if the engine refuses with its memory figures it starts again with the
+   window they allow, and keeps that window for the next boot (`/workspace/.state/context-fit.tsv`).
+   The first boot also hashes the checkpoint once per rank (cached in `/workspace/zig-home`).
+5. Runs a smoke request, then watches the ranks: if one exits, it stops the other and exits, and
+   RunPod restarts the container.
+
+Logs go to the pod log and to `/workspace/logs/`: `entrypoint-*.log`, `current/rank0.log` and
+`rank1.log` (one `run-*` folder per start), `gpu-topo.txt`, and `capabilities.json` (the engine's
+view of GPU peer-to-peer).
 
 ## Test plan
 

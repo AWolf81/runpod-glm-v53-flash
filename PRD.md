@@ -168,8 +168,10 @@ cost-per-result table ($/pelican, $/M output tokens).
   `dflash2` follows in a second step (T7). Whether `dflash2` becomes the template default is decided after T7.
 - **D3, repo: decided 2026-12-14.** Public repo [AWolf81/runpod-glm-v53-flash](https://github.com/AWolf81/runpod-glm-v53-flash),
   MIT for our files (Apache-2.0 parts stay Apache-2.0).
-- **D4, first step before any build:** read Mia's `start.sh` and `DRY_RUN=1` output to copy the exact rank command
-  lines and environment into `entrypoint.sh`.
+- **D4: done 2026-12-14.** `entrypoint.sh` follows Mia's `start.sh`, `scripts/prepare.sh` and the `runner.sh` it writes,
+  at recipe commit `61ef814d`. Two differences: the `config.json` overlay is a directory of symlinks, because a RunPod
+  container cannot bind-mount, and the paths are under `/workspace`. The build takes `ZIG_SHA256`, `ZIG_VERSION`,
+  `TF_REPO`, `SM` and `PATCHES_HASH` from her `config.sh` and `prepare.sh --label`.
 - **D5, budget: approved 2026-12-14.** One 2-GPU pod for about 2 hours ($11) for T1-T9.
 
 ## 10. Milestones

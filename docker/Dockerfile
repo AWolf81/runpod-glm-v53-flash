@@ -4,38 +4,42 @@
 #
 # "recipe" is not a registry image: docker-bake.hcl builds Mia's docker/Dockerfile
 # (target "recipe") and passes the result in as a named build context.
+# third_party/recipe/ holds files the workflow copies out of the recipe checkout
+# (licences, chat template); the recipe's own .dockerignore keeps them out of its context.
 
 FROM recipe
 
 ARG HF_HUB_VERSION
 ARG RECIPE_COMMIT
 ARG TF_REF
+ARG PATCHES_HASH
 ARG IMAGE_TAG=dev
 
 # Runs as root: RunPod mounts /workspace as root, and the entrypoint starts sshd.
 USER root
 
-# hf CLI for the weights (own venv, so nothing in the recipe image's Python changes),
-# openssh-server for optional SSH, jq/curl for the checks in entrypoint.sh.
+# The recipe's runtime image has no Python. python3 runs the entrypoint's helpers; the hf CLI
+# gets its own venv. openssh-server for optional SSH, curl for the health checks.
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      python3 python3-venv ca-certificates curl jq openssh-server procps \
+      python3 python3-venv ca-certificates curl openssh-server procps \
  && rm -rf /var/lib/apt/lists/* \
  && python3 -m venv /opt/hf \
  && /opt/hf/bin/pip install --no-cache-dir "huggingface_hub[hf_xet]==${HF_HUB_VERSION}" \
  && ln -s /opt/hf/bin/hf /usr/local/bin/hf
 
-# Licences and credits of everything in the image (PRD section 7)
+# Licences and credits of everything in the image (PRD section 7). The engine's own
+# (TensorFold, xgrammar, codecs) are in /opt/tensorfold/LICENSES from the recipe build.
 COPY LICENSE THIRD_PARTY.md /opt/runpod/licenses/
-COPY --from=recipe-src LICENSE /opt/runpod/licenses/recipe/LICENSE
-COPY --from=recipe-src NOTICE.md /opt/runpod/licenses/recipe/NOTICE.md
-COPY --from=recipe-src CREDITS.md /opt/runpod/licenses/recipe/CREDITS.md
+COPY third_party/recipe/LICENSE third_party/recipe/NOTICE.md third_party/recipe/CREDITS.md /opt/runpod/licenses/recipe/
+COPY third_party/recipe/templates/ /opt/runpod/templates/
 
 COPY pins.env /opt/runpod/pins.env
 COPY entrypoint.sh /opt/runpod/entrypoint.sh
 RUN chmod 755 /opt/runpod/entrypoint.sh \
- && printf 'IMAGE_TAG=%s\nRECIPE_COMMIT=%s\nTF_REF=%s\n' "${IMAGE_TAG}" "${RECIPE_COMMIT}" "${TF_REF}" \
-      > /opt/runpod/build-info
+ && printf 'IMAGE_TAG=%s\nRECIPE_COMMIT=%s\nTF_REF=%s\nPATCHES_HASH=%s\n' \
+      "${IMAGE_TAG}" "${RECIPE_COMMIT}" "${TF_REF}" "${PATCHES_HASH}" > /opt/runpod/build-info \
+ && tensorfold-native --version
 
 ENV PORT=8000 \
     HF_XET_HIGH_PERFORMANCE=1 \
