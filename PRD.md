@@ -166,8 +166,8 @@ cost-per-result table ($/pelican, $/M output tokens).
   (only ~66 GB free disk).
 - **D2, default drafter: decided 2026-12-14, `mtp` first.** The first pod tests the slower, licence-safe `mtp`;
   `dflash2` follows in a second step (T7). Whether `dflash2` becomes the template default is decided after T7.
-- **D3, repo:** public GitHub repo `AWolf81/runpod-glm-v53-flash` with MIT licence for our files (Apache-2.0 parts
-  stay Apache-2.0)? Create only after OK.
+- **D3, repo: decided 2026-12-14.** Public repo [AWolf81/runpod-glm-v53-flash](https://github.com/AWolf81/runpod-glm-v53-flash),
+  MIT for our files (Apache-2.0 parts stay Apache-2.0).
 - **D4, first step before any build:** read Mia's `start.sh` and `DRY_RUN=1` output to copy the exact rank command
   lines and environment into `entrypoint.sh`.
 - **D5, budget: approved 2026-12-14.** One 2-GPU pod for about 2 hours ($11) for T1-T9.
