@@ -1,0 +1,7 @@
+# Build context of our stage: only what docker/Dockerfile copies
+*
+!LICENSE
+!THIRD_PARTY.md
+!pins.env
+!entrypoint.sh
+!docker/Dockerfile

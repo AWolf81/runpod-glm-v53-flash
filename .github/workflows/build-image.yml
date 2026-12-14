@@ -1,0 +1,138 @@
+name: Build and push image
+
+# Builds Mia's recipe image (unchanged) plus our RunPod stage and pushes it to GHCR.
+# No GPU needed: nvcc and zig compile without one. The build needs ~40 GiB of disk,
+# so the job frees space on the runner first.
+
+on:
+  workflow_dispatch:
+    inputs:
+      push:
+        description: Push the image to GHCR
+        type: boolean
+        default: true
+      tools:
+        description: "TOOLS build arg (1 = include tf-cuda-test, 0 = smaller image)"
+        type: choice
+        options: ["1", "0"]
+        default: "1"
+  push:
+    branches: [main]
+    paths:
+      - docker/**
+      - docker-bake.hcl
+      - entrypoint.sh
+      - pins.env
+      - .github/workflows/build-image.yml
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY_IMAGE: ghcr.io/awolf81/runpod-glm-v53-flash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load pins
+        run: grep -E '^[A-Z0-9_]+=' pins.env >> "$GITHUB_ENV"
+
+      - name: Check out Mia's recipe at the pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.RECIPE_REPO }}
+          ref: ${{ env.RECIPE_COMMIT }}
+          path: recipe
+          persist-credentials: false
+
+      - name: Check the recipe against our pins
+        working-directory: recipe
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$RECIPE_COMMIT"
+          for f in LICENSE NOTICE.md CREDITS.md docker/Dockerfile scripts/config.sh; do
+            test -f "$f" || { echo "::error::recipe has no $f"; exit 1; }
+          done
+          # config.sh wins over the README for the engine pin (PRD 4)
+          grep -q "$TF_REF" scripts/config.sh \
+            || { echo "::error::scripts/config.sh no longer pins TF_REF=$TF_REF"; grep -n TF_REF scripts/config.sh || true; exit 1; }
+          # Every build arg we pass must exist in the Dockerfile, or buildx ignores it silently
+          for a in TF_REF ZIG_CPU TOOLS SM WITH_VIDEO; do
+            grep -qE "^ARG ${a}([= ]|$)" docker/Dockerfile \
+              || { echo "::error::recipe docker/Dockerfile has no ARG $a"; exit 1; }
+          done
+          echo "Patches applied in this order:"; ls -1 patches/engine/*.patch
+
+      - name: Compute image tag
+        id: tag
+        run: |
+          set -euo pipefail
+          patches=$(cat recipe/patches/engine/*.patch | sha256sum | cut -c1-8)
+          tag="${RECIPE_COMMIT:0:12}-${patches}-g${GITHUB_SHA:0:7}"
+          [[ "${{ inputs.tools || '1' }}" == 0 ]] && tag="${tag}-slim"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "IMAGE_TAG=$tag" >> "$GITHUB_ENV"
+          echo "Image tag: $tag"
+
+      - name: Free disk space
+        run: |
+          set -euo pipefail
+          df -h / /mnt
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL \
+                      /usr/local/share/boost /usr/local/.ghcup /usr/share/swift
+          sudo docker image prune --all --force >/dev/null
+          # /mnt is a separate disk on hosted runners: put Docker's data there
+          sudo systemctl stop docker
+          sudo mkdir -p /mnt/docker
+          echo '{"data-root":"/mnt/docker"}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl start docker
+          df -h / /mnt
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build (and push)
+        uses: docker/bake-action@v6
+        env:
+          TOOLS: ${{ inputs.tools || '1' }}
+          # A release tag (v0.1.0) is added next to the immutable pin tag
+          VERSION_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+        with:
+          source: .
+          files: docker-bake.hcl
+          targets: runpod
+          push: ${{ github.event_name != 'workflow_dispatch' || inputs.push }}
+          set: |
+            recipe.cache-from=type=registry,ref=${{ env.REGISTRY_IMAGE }}:buildcache-recipe
+            recipe.cache-to=type=registry,ref=${{ env.REGISTRY_IMAGE }}:buildcache-recipe,mode=max
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Image"
+            echo
+            echo "\`${REGISTRY_IMAGE}:${IMAGE_TAG}\`"
+            echo
+            echo "| Pin | Value |"
+            echo "|---|---|"
+            echo "| Recipe | \`${RECIPE_COMMIT}\` |"
+            echo "| TensorFold | \`${TF_REF}\` |"
+            echo "| TOOLS | \`${{ inputs.tools || '1' }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          df -h /mnt
