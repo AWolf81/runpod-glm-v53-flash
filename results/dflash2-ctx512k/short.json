@@ -1,0 +1,164 @@
+[
+ {
+  "prompt": "Write a short story about a lighthouse keeper who discovers that the light has been signalling to someone.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 150.2,
+  "client_decode_tok_s": 150.18,
+  "ttft_s": 1.29,
+  "draft": "135/226"
+ },
+ {
+  "prompt": "Explain how a refrigerator works to a curious ten-year-old.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 156.3,
+  "client_decode_tok_s": 153.8,
+  "ttft_s": 0.34,
+  "draft": "142/232"
+ },
+ {
+  "prompt": "Describe a busy night market in a coastal city, focusing on sounds and smells.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 123.9,
+  "client_decode_tok_s": 123.61,
+  "ttft_s": 0.54,
+  "draft": "106/230"
+ },
+ {
+  "prompt": "Write a persuasive letter to a city council asking for more public benches.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 151.6,
+  "client_decode_tok_s": 151.44,
+  "ttft_s": 0.52,
+  "draft": "139/239"
+ },
+ {
+  "prompt": "Summarize the causes and consequences of the printing press for European society.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 156.8,
+  "client_decode_tok_s": 157.42,
+  "ttft_s": 0.51,
+  "draft": "141/214"
+ },
+ {
+  "prompt": "Write a dialogue between two astronauts arguing about what to name a newly found moon.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 139.2,
+  "client_decode_tok_s": 139.36,
+  "ttft_s": 0.33,
+  "draft": "129/245"
+ },
+ {
+  "prompt": "Explain the difference between weather and climate, with examples.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 180.5,
+  "client_decode_tok_s": 180.2,
+  "ttft_s": 0.31,
+  "draft": "160/236"
+ },
+ {
+  "prompt": "Write a product description for a backpack designed for long-distance cyclists.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 134.3,
+  "client_decode_tok_s": 134.35,
+  "ttft_s": 0.66,
+  "draft": "121/240"
+ },
+ {
+  "prompt": "Describe the life cycle of a star like the Sun, from formation to its final state.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 170.7,
+  "client_decode_tok_s": 170.52,
+  "ttft_s": 0.5,
+  "draft": "154/251"
+ },
+ {
+  "prompt": "Write a Python function that parses a CSV file and returns the average of each numeric column, with error handling.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 248.3,
+  "client_decode_tok_s": 247.63,
+  "ttft_s": 0.34,
+  "draft": "195/245"
+ },
+ {
+  "prompt": "Implement a thread-safe LRU cache in Java with get and put methods and explain the design.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 225.6,
+  "client_decode_tok_s": 225.46,
+  "ttft_s": 0.32,
+  "draft": "186/243"
+ },
+ {
+  "prompt": "Write a Bash script that finds the ten largest files under a directory and prints their sizes in human-readable form.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 220.7,
+  "client_decode_tok_s": 220.51,
+  "ttft_s": 0.5,
+  "draft": "183/244"
+ },
+ {
+  "prompt": "Write a TypeScript React component for a searchable, paginated table of users.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 241.7,
+  "client_decode_tok_s": 241.07,
+  "ttft_s": 0.65,
+  "draft": "192/244"
+ },
+ {
+  "prompt": "Implement binary search in Rust for a sorted slice and include unit tests.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 223.4,
+  "client_decode_tok_s": 223.11,
+  "ttft_s": 0.51,
+  "draft": "186/259"
+ },
+ {
+  "prompt": "Write a SQL schema for a library system with books, members and loans, plus a query for overdue loans.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 251.3,
+  "client_decode_tok_s": 250.97,
+  "ttft_s": 0.32,
+  "draft": "196/255"
+ },
+ {
+  "prompt": "Explain and implement Dijkstra's shortest path algorithm in Go.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 222.3,
+  "client_decode_tok_s": 222.14,
+  "ttft_s": 0.5,
+  "draft": "184/248"
+ },
+ {
+  "prompt": "Write a C function that reverses a singly linked list in place and a small main() that tests it.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 247.0,
+  "client_decode_tok_s": 246.83,
+  "ttft_s": 0.36,
+  "draft": "194/248"
+ },
+ {
+  "prompt": "Write a Dockerfile and a docker-compose file for a Flask app backed by PostgreSQL.",
+  "output_tokens": 256,
+  "finish": "length",
+  "server_decode_tok_s": 216.9,
+  "client_decode_tok_s": 216.64,
+  "ttft_s": 0.53,
+  "draft": "182/238"
+ }
+]

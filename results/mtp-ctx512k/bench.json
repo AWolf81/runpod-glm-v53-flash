@@ -1,0 +1,103 @@
+{
+ "label": "mtp-ctx512k",
+ "prefill": [
+  {
+   "target": 4096,
+   "prompt_tokens": 3740,
+   "ttft_s": 0.789,
+   "client_ttft_s": 1.47,
+   "tok_s": 4740.2
+  },
+  {
+   "target": 8192,
+   "prompt_tokens": 7464,
+   "ttft_s": 1.391,
+   "client_ttft_s": 2.36,
+   "tok_s": 5365.9
+  },
+  {
+   "target": 16384,
+   "prompt_tokens": 14911,
+   "ttft_s": 2.546,
+   "client_ttft_s": 3.53,
+   "tok_s": 5856.6
+  },
+  {
+   "target": 32768,
+   "prompt_tokens": 29806,
+   "ttft_s": 4.845,
+   "client_ttft_s": 6.44,
+   "tok_s": 6151.9
+  },
+  {
+   "target": 65536,
+   "prompt_tokens": 59595,
+   "ttft_s": 9.636,
+   "client_ttft_s": 14.72,
+   "tok_s": 6184.6
+  },
+  {
+   "target": 131072,
+   "prompt_tokens": 119174,
+   "ttft_s": 19.224,
+   "client_ttft_s": 25.64,
+   "tok_s": 6199.2
+  },
+  {
+   "target": 262144,
+   "prompt_tokens": 238330,
+   "ttft_s": 38.822,
+   "client_ttft_s": 47.61,
+   "tok_s": 6139.0
+  }
+ ],
+ "decode": [
+  {
+   "streams": 1,
+   "output_tokens": 1024,
+   "total_tok_s": 131.6,
+   "per_stream_tok_s": 131.5,
+   "ttft_ms": 53,
+   "draft_acceptance": 0.493
+  },
+  {
+   "streams": 2,
+   "output_tokens": 2048,
+   "total_tok_s": 166.5,
+   "per_stream_tok_s": 85.8,
+   "ttft_ms": 81,
+   "draft_acceptance": 0.37
+  },
+  {
+   "streams": 3,
+   "output_tokens": 3072,
+   "total_tok_s": 190.5,
+   "per_stream_tok_s": 65.2,
+   "ttft_ms": 96,
+   "draft_acceptance": 0.361
+  },
+  {
+   "streams": 4,
+   "output_tokens": 4096,
+   "total_tok_s": 206.8,
+   "per_stream_tok_s": 53.0,
+   "ttft_ms": 124,
+   "draft_acceptance": 0.349
+  }
+ ],
+ "date": "2026-12-15T21:03:03Z",
+ "mia": {
+  "prefill_tok_s": {
+   "4K": 5943.1,
+   "64K": 5961.5,
+   "256K": 5503.1
+  },
+  "decode_total_tok_s": {
+   "1": 245.5,
+   "2": 336.6,
+   "3": 385.5,
+   "4": 436.6
+  },
+  "note": "Mia: 400 W cap, DFlash2 drafter (her default)"
+ }
+}

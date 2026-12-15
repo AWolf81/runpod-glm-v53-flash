@@ -1,0 +1,20 @@
+[
+  "Write a short story about a lighthouse keeper who discovers that the light has been signalling to someone.",
+  "Explain how a refrigerator works to a curious ten-year-old.",
+  "Describe a busy night market in a coastal city, focusing on sounds and smells.",
+  "Write a persuasive letter to a city council asking for more public benches.",
+  "Summarize the causes and consequences of the printing press for European society.",
+  "Write a dialogue between two astronauts arguing about what to name a newly found moon.",
+  "Explain the difference between weather and climate, with examples.",
+  "Write a product description for a backpack designed for long-distance cyclists.",
+  "Describe the life cycle of a star like the Sun, from formation to its final state.",
+  "Write a Python function that parses a CSV file and returns the average of each numeric column, with error handling.",
+  "Implement a thread-safe LRU cache in Java with get and put methods and explain the design.",
+  "Write a Bash script that finds the ten largest files under a directory and prints their sizes in human-readable form.",
+  "Write a TypeScript React component for a searchable, paginated table of users.",
+  "Implement binary search in Rust for a sorted slice and include unit tests.",
+  "Write a SQL schema for a library system with books, members and loans, plus a query for overdue loans.",
+  "Explain and implement Dijkstra's shortest path algorithm in Go.",
+  "Write a C function that reverses a singly linked list in place and a small main() that tests it.",
+  "Write a Dockerfile and a docker-compose file for a Flask app backed by PostgreSQL."
+]

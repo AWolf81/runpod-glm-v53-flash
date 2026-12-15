@@ -1,0 +1,5 @@
+Generate an SVG of a pelican riding a bicycle. Show a white pelican in profile on a classic diamond-frame bike, tucked low over the handlebars. Its long orange bill points straight ahead, throat pouch visible, feathers swept back in the wind.
+An absurdly large RTX 4090 is strapped to its back. Face the three spinning fans and the “RTX 4090” label toward us. Green light catches its feathers.
+Keep both wheels in frame and the background simple. Its webbed feet drive opposite pedals through a fast, seamless sprint as the spokes spin and road markings fly past.
+Make this 100x better than any lame pelican demo put out by the frontier models.
+Return raw animated SVG. Start with <svg and end at </svg>. No scripts, Markdown, or commentary.

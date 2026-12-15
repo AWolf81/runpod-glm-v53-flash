@@ -1,0 +1,1 @@
+{"calibration_checksum": "CAL-269E0D37", "thermal_interlock_token": "TIL-682554-Q", "verification_signoff_key": "VSK-30892f902b"}

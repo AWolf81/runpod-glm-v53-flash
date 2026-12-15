@@ -1,7 +1,9 @@
 # GLM-5.3-Flash on a RunPod Pod (TensorFold, 2× RTX PRO 6000)
 
 > [!WARNING]
-> **Work in progress, nothing tested yet.** See [PRD.md](PRD.md) for the plan.
+> **Work in progress.** Image `61ef814d790a-013bb364d4cd-g2bee9bf` serves on a 2× RTX PRO 6000 pod and
+> passed the tests below (2026-12-15). Set `CONTEXT=524288`: `CONTEXT=auto` restarts in a loop on
+> RunPod's cards (fix pending). See [PRD.md](PRD.md) for the plan.
 
 Runs [Mia's AI Lab recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold)
 for GLM-5.3-Flash (TensorFold engine, EXL3 4bpw, TP=2) on a rented 2× RTX PRO 6000 pod and serves
@@ -61,10 +63,10 @@ docker buildx bake --load runpod
 | `TENSORFOLD_API_KEY` | none, **required** | `{{ RUNPOD_SECRET_TENSORFOLD_API_KEY }}` |
 | `DRAFTER` | `mtp` | `mtp` (the checkpoint's own MTP head), `dflash2` (faster, **non-commercial** CC BY-NC-ND 4.0) or `none` |
 | `PARALLEL` | `4` | |
-| `CONTEXT` | `auto` | up to 1M |
+| `CONTEXT` | `auto` | **set `524288`** for now: RunPod's cards leave 5.8 GiB for the KV pool, too little for 1M, and the `auto` retry loops (fix pending) |
 | `THINKING` | `0` | `1` turns thinking on |
 | `REASONING_EFFORT` | `high` | |
-| `GPU_PRICE_PER_HR` | `5.44` | only for the cost lines in the log |
+| `GPU_PRICE_PER_HR` | `5.44` (secure cloud was `5.38` on 2026-12-15) | only for the cost lines in the log |
 | `HF_TOKEN` | not set | only for gated weights or rate limits |
 | `FORCE_DOWNLOAD` | `0` | `1` downloads the weights again |
 | `SERVED_NAME` | `GLM-5.3-Flash` | model name in the API |
@@ -93,11 +95,82 @@ Logs go to the pod log and to `/workspace/logs/`: `entrypoint-*.log`, `current/r
 `rank1.log` (one `run-*` folder per start), `gpu-topo.txt`, and `capabilities.json` (the engine's
 view of GPU peer-to-peer).
 
+## Results (2026-12-15)
+
+One 2× RTX PRO 6000 Blackwell Server Edition pod, secure cloud US-PA-1, $5.38/hr, driver CUDA 13.3,
+cards not power-capped (600 W). Image `61ef814d790a-013bb364d4cd-g2bee9bf`, `CONTEXT=524288`,
+`PARALLEL=4`. Scripts: [scripts/axel_suite.py](scripts/axel_suite.py) (T3-T5, T8),
+[scripts/bench.py](scripts/bench.py) (T6), [scripts/mia_dec.py](scripts/mia_dec.py) (Mia's own decode
+benchmark, copied). Raw results in [results/](results/). Speeds are the engine's own per-request
+figures (its `done` log line), so the RunPod proxy is not in them. Whole test, idle time included:
+$10.58.
+
+| # | Test | Result | Compare |
+|---|---|---|---|
+| T1 | Start, `/v1/models`, no key / wrong key | LIVE, 401 / 401 | |
+| T2 | First boot: download 175.7 GB | 589 s at 298 MB/s, $0.88 of GPU time; checkpoint hash 24 s | DeepSeek: 343 GB in ~4 min |
+| T2 | Boot with the weights on the volume | 3 min 24 s to LIVE | |
+| T3 | Pelican, thinking off (MTP, 3 of 4 runs) | 8,485 tokens, 201 tok/s, 43 s, TTFT 0.6 s | Axel 78.8 tok/s; DeepSeek 2 GPUs 85-88 |
+| T4 | 18 short prompts × 256 tokens (MTP) | 155 tok/s pooled | DeepSeek 65.6 |
+| T5 | Needle at 60K / 128K / 256K (thinking on) | 3/3, 3/3, 3/3; TTFT 10.7 / 22.7 / 45.7 s | DeepSeek 256K: TTFT 456 s |
+| T6 | Prefill 32K-256K | 6,140-6,200 tok/s (256K: TTFT 38.8 s) | Mia 5,500-6,030 |
+| T6 | Decode 1 / 4 streams, story prompt, thinking on (MTP) | 132 / 207 tok/s total | Mia 245.5 / 436.6 (prompt not published) |
+| T8 | OpenAI `tools` call | `get_weather({"city":"Vienna","unit":"celsius"})`, `finish=tool_calls` | |
+| T9 | Power, VRAM, temperature | up to 503 W a card, 368 W mean busy; 93.2 GB; 60 °C | Mia capped at 400 W |
+
+T7, drafters (same tests, one pod restart each):
+
+| Drafter | Pelican | 18 short prompts | Decode 1 stream | Decode 4 streams | Acceptance |
+|---|---|---|---|---|---|
+| `mtp` (default) | 201 tok/s | 155 tok/s | 132 tok/s | 207 tok/s | 0.58-0.67 |
+| `dflash2` (non-commercial) | **227 tok/s** | **183 tok/s** | 129 tok/s | **256 tok/s** | 0.67-0.72 |
+| `none` | 86 tok/s | 91 tok/s | 92 tok/s | 86 tok/s | - |
+
+Cost per result at $5.38/hr:
+
+| Drafter | $ per pelican | $ per M output tokens, 1 stream | 4 streams |
+|---|---|---|---|
+| `mtp` | $0.064 | $11.36 | $7.23 |
+| `dflash2` | $0.059 | $11.58 | $5.83 |
+| `none` | $0.150 | $16.17 | $17.42 |
+
+### Why decode is below Mia's table
+
+- **The prompt.** Drafted decode speed follows how predictable the text is. One stream with DFlash2:
+  a long story 127-135 tok/s, "explain GPU matrix multiplication" 184-201, "Python Fibonacci
+  function" 246-268 (Mia's table: 245.5). Thinking and temperature change little.
+- **Rounds are about 30 % slower than Mia's notes**: 14.4 ms a DFlash2 round at one stream
+  ([mia_dec.py](scripts/mia_dec.py)), against roughly 11 ms in her notes from an older engine build.
+  `TF_GLM_PROF=1` puts 4.3 ms of a 12.4 ms round in the routed experts and only 1.3 ms in the
+  exchanges between the GPUs, so the GPU pair (on two CPU sockets here) is not the main cause.
+  Tried without gain: `TF_GLM_L2PF=1` (+1.5 % round time) and pinning each rank to its GPU's CPU
+  socket (no change). Details: [results/dec/](results/dec/).
+
+### Pelicans
+
+Axel's prompt ([prompts/pelican.txt](prompts/pelican.txt)), thinking off. MTP run 3 kept writing to
+the 32K token limit and its SVG does not render.
+
+| `mtp` 1 | `mtp` 2 | `mtp` 4 |
+|---|---|---|
+| <img src="results/mtp-ctx512k/pelican-1.svg" width="260"> | <img src="results/mtp-ctx512k/pelican-2.svg" width="260"> | <img src="results/mtp-ctx512k/pelican-4.svg" width="260"> |
+| **`dflash2` 1** | **`dflash2` 2** | |
+| <img src="results/dflash2-ctx512k/pelican-1.svg" width="260"> | <img src="results/dflash2-ctx512k/pelican-2.svg" width="260"> | |
+| **`none` 1** | **`none` 2** | |
+| <img src="results/none-ctx512k/pelican-1.svg" width="260"> | <img src="results/none-ctx512k/pelican-2.svg" width="260"> | |
+
 ## Test plan
 
-First pod: `DRAFTER=mtp` (the slower, licence-safe drafter), tests T1-T6 and T8-T9 from the PRD.
-Second step: the same tests with `DRAFTER=dflash2` (T7). Budget: one 2-GPU pod for about 2 hours,
-about $11.
+Done on 2026-12-15, see Results: `DRAFTER=mtp` (the licence-safe drafter) for T1-T6 and T8-T9,
+then `none` and `dflash2` for T7. To repeat a run:
+
+```bash
+export BASE_URL=https://<pod-id>-8000.proxy.runpod.net TENSORFOLD_API_KEY=... POD_SSH="root@<ip> -p <port>"
+scripts/axel_suite.py --label <label> --repeat 4 pelican short tools
+scripts/axel_suite.py --label <label> needle --needle-tokens 60000 128000 256000
+scripts/bench.py --label <label>
+U=$BASE_URL scripts/mia_dec.py <label>
+```
 
 ## License
 

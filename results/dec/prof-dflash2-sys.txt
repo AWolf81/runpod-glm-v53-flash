@@ -1,0 +1,14 @@
+rank0 info: glm prof verify 2 rows (64 calls): wall 12.41 ms, gpu 12.36 ms a call; embed 0.01 kda 2.51 mla 1.72 gather_a 0.62 dense 0.21 router 1.14 routed 4.25 shared 0.77 gather_b 0.70 head 0.43
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 41.56 ms, gpu 42.16 ms a call; gate 0.61 embed 0.03 router 23.69 routed 16.16 head 0.62 draw 0.26 mtp 0.78 commit 0.00
+rank0 info: glm prof verify 2 rows (64 calls): wall 12.41 ms, gpu 12.36 ms a call; embed 0.01 kda 2.51 mla 1.74 gather_a 0.61 dense 0.21 router 1.14 routed 4.25 shared 0.77 gather_b 0.69 head 0.43
+rank0 info: glm prof verify 3 rows (64 calls): wall 13.78 ms, gpu 13.72 ms a call; embed 0.01 kda 2.52 mla 1.79 gather_a 0.71 dense 0.21 router 1.15 routed 5.35 shared 0.78 gather_b 0.76 head 0.43
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 44.52 ms, gpu 45.17 ms a call; gate 0.78 embed 0.02 router 24.39 routed 18.32 head 0.63 draw 0.26 mtp 0.77 commit 0.00
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 44.51 ms, gpu 45.12 ms a call; gate 0.68 embed 0.02 router 24.44 routed 18.32 head 0.63 draw 0.26 mtp 0.77 commit 0.00
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 44.64 ms, gpu 45.22 ms a call; gate 0.79 embed 0.02 router 24.62 routed 18.09 head 0.65 draw 0.27 mtp 0.77 commit 0.00
+rank1 info: glm prof verify 2 rows (64 calls): wall 12.39 ms, gpu 12.34 ms a call; embed 0.01 kda 2.52 mla 1.70 gather_a 0.63 dense 0.21 router 1.13 routed 4.22 shared 0.80 gather_b 0.67 head 0.43
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 41.32 ms, gpu 41.78 ms a call; gate 0.23 embed 0.05 router 23.94 routed 15.87 head 0.64 draw 0.27 mtp 0.77 commit 0.00
+rank1 info: glm prof verify 2 rows (64 calls): wall 12.39 ms, gpu 12.34 ms a call; embed 0.01 kda 2.52 mla 1.72 gather_a 0.62 dense 0.21 router 1.13 routed 4.21 shared 0.80 gather_b 0.68 head 0.43
+rank1 info: glm prof verify 3 rows (64 calls): wall 13.75 ms, gpu 13.70 ms a call; embed 0.01 kda 2.51 mla 1.77 gather_a 0.71 dense 0.21 router 1.14 routed 5.32 shared 0.81 gather_b 0.77 head 0.43
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 43.98 ms, gpu 44.51 ms a call; gate 0.12 embed 0.03 router 24.70 routed 17.99 head 0.64 draw 0.27 mtp 0.76 commit 0.00
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 44.05 ms, gpu 44.57 ms a call; gate 0.13 embed 0.03 router 24.77 routed 17.96 head 0.65 draw 0.27 mtp 0.76 commit 0.00
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 44.07 ms, gpu 44.55 ms a call; gate 0.14 embed 0.03 router 24.79 routed 17.89 head 0.66 draw 0.27 mtp 0.77 commit 0.00
