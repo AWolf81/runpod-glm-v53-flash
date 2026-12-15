@@ -180,3 +180,20 @@ cost-per-result table ($/pelican, $/M output tokens).
 2. M2: template created (private), first pod, T1-T2.
 3. M3: T3-T9, results and cost tables in the README.
 4. M4: template README, template public, v0.1.0 release (experimental), changelog.
+
+## 11. Deferred until after the first pod test
+
+From the 2x DGX Spark recipe ([MiaAI-Lab/GLM-5.3-Flash-DGX-Sparks-1104](https://github.com/MiaAI-Lab/GLM-5.3-Flash-DGX-Sparks-1104)
+at `6c55c20`, checked 2026-12-15). It builds the same engine (`81de26f6`) with the same 16 patches as our pin; only
+these launcher changes from 2026-11-21 evening apply to us. One commit, after M2.
+
+1. **Context fit scoped to the boot** (their issue #56): `context-fit.tsv` keeps a shrunk window only for the boot that
+   measured it (`/proc/sys/kernel/random/boot_id` as a 4th column). Matters more on RunPod, where the volume outlives
+   the pod. Until then: delete `/workspace/.state/context-fit.tsv` if a pod had to shrink the window.
+2. **`L2PF` passthrough** (their issue #54): pass `TF_GLM_L2PF=$L2PF`, default `0`. The engine turns it on by itself
+   only on GB10 (sm_121); on RTX PRO 6000 it is off unless set to 1. Measured +2% at one stream on the Spark pair,
+   never on RTX PRO 6000. A/B in M3.
+3. **README troubleshooting** (their issues #50, #32): `/v1/models` reports `default_effort: "xhigh"` outside
+   `supported_efforts` (requests still work); thinking off is best-effort on very long prompts.
+4. **Check on the first pod:** `TF_GLM_ABSORB_MMA`, `TF_GLM_W8A8`, `TF_GLM_CE_EXCHANGE` and `TF_PROMPT_CACHE_FIRST`
+   do not appear in engine 1.3.0 or the patches (text search). If the boot log confirms they are ignored, drop them.
