@@ -134,6 +134,41 @@ Cost per result at $5.38/hr:
 | `dflash2` | $0.059 | $11.58 | $5.83 |
 | `none` | $0.150 | $16.17 | $17.42 |
 
+### Against Mia's published table
+
+Mia's numbers are copied from [her README](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold#performance)
+(both cards capped at 400 W, her default DFlash2 drafter). Ours are from [scripts/bench.py](scripts/bench.py)
+on the same engine and patches, cards uncapped. Deltas are ours against hers.
+
+| Prefill, prompt tokens | 4K | 8K | 16K | 32K | 64K | 128K | 256K |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| tok/s, Mia | 5,943.1 | 5,753.0 | 6,006.2 | 6,033.1 | 5,961.5 | 5,787.7 | 5,503.1 |
+| tok/s, ours | 4,740.2 (-20.2 %) | 5,365.9 (-6.7 %) | 5,856.6 (-2.5 %) | 6,151.9 (+2.0 %) | 6,184.6 (+3.7 %) | 6,199.2 (+7.1 %) | 6,139.0 (+11.6 %) |
+| TTFT, Mia | 753 ms | 1.49 s | 2.79 s | 5.49 s | 11.06 s | 22.71 s | 47.70 s |
+| TTFT, ours | 789 ms | 1.39 s | 2.55 s | 4.84 s | 9.64 s | 19.22 s | 38.82 s |
+| Prompt tokens counted, Mia / ours | 4,129 / 3,740 | 8,220 / 7,464 | 16,414 / 14,911 | 32,802 / 29,806 | 65,564 / 59,595 | 131,103 / 119,174 | 262,179 / 238,330 |
+
+Prefill: random words (no prompt-cache help), the engine's own TTFT, so the RunPod proxy is not in
+it. Our prompts came out about 9 % shorter than the target sizes; tok/s is comparable, TTFT less so.
+
+| Decode (prose, temperature 0.7, thinking on) | 1 stream | 2 streams | 3 streams | 4 streams |
+|---|---:|---:|---:|---:|
+| Total tok/s, Mia (DFlash2) | 245.5 | 336.6 | 385.5 | 436.6 |
+| Total tok/s, ours DFlash2 | 129.0 (-47.5 %) | not run | not run | 256.2 (-41.3 %) |
+| Total tok/s, ours MTP | 131.6 (-46.4 %) | 166.5 (-50.5 %) | 190.5 (-50.6 %) | 206.8 (-52.6 %) |
+| tok/s per stream, Mia | 245.5 | 169.1 | 132.0 | 110.3 |
+| tok/s per stream, ours DFlash2 | 128.6 (-47.6 %) | not run | not run | 64.9 (-41.2 %) |
+| tok/s per stream, ours MTP | 131.5 (-46.4 %) | 85.8 (-49.3 %) | 65.2 (-50.6 %) | 53.0 (-51.9 %) |
+| TTFT, Mia | 54 ms | 74 ms | 99 ms | 122 ms |
+| TTFT, ours DFlash2 | 55 ms | not run | not run | 88 ms |
+| TTFT, ours MTP | 53 ms | 81 ms | 96 ms | 124 ms |
+
+Decode: Mia does not publish her prompt. Ours is "write a long, detailed story about a lighthouse
+keeper", 1,024 tokens a stream, which drafts poorly (about half of the drafted tokens accepted).
+With DFlash2 at one stream, a code prompt ("Python Fibonacci function") gives 246-268 tok/s
+(0 to +9 %) and an explanation ("GPU matrix multiplication") 184-201 tok/s (-25 to -18 %); see
+[Why decode is below Mia's table](#why-decode-is-below-mias-table).
+
 ### Why decode is below Mia's table
 
 - **The prompt.** Drafted decode speed follows how predictable the text is. One stream with DFlash2:
