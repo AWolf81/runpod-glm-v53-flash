@@ -20,3 +20,9 @@
   from the engine's own lines, 56 fixed Spec-Bench and HumanEval prompts in `prompts/standard.jsonl`,
   prefill fit into fixed cost and rate). `scripts/set_topk.sh` for a speed experiment with fewer
   routed experts, no new image (edits the volume's `config.json`, keeps the original; answers change).
+- Speed test on a second pod (2026-12-16), results in the README: on the standard prompts DFlash2
+  matches Mia (prose 184.6 tok/s, code 470.5); plain step 10.96 ms against her 7.05 (engine, not
+  hardware); `HEAD=q8` -0.33 ms; prefill 34 ms fixed + 5,545 tok/s; DFlash2 2- and 3-stream decode
+  filled in. `scripts/set_topk.sh 6` makes the engine fail to load (restart loop); marked as not
+  working. Noted: `runpodctl pod update --env` merges variables and restarts the pod (~6 min, new
+  SSH port).

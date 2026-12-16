@@ -8,6 +8,7 @@ Decode: N streams at once, prose prompt, temperature 0.7, thinking on, DECODE_TO
 
   BASE_URL=... TENSORFOLD_API_KEY=... POD_SSH="root@<ip> -p <port>" \
     scripts/bench.py --label mtp-ctx512k [--prefill 4096 8192 ...] [--streams 1 2 3 4]
+  A bare --prefill or --streams (no values) skips that part.
 Writes results/<label>/bench.json. Standard library only.
 
 --standard (needs POD_SSH: the figures are the engine's own, not the proxy's) adds the comparable set:

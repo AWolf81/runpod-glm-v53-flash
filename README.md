@@ -156,14 +156,16 @@ it. Our prompts came out about 9 % shorter than the target sizes; tok/s is compa
 | Decode (prose, temperature 0.7, thinking on) | 1 stream | 2 streams | 3 streams | 4 streams |
 |---|---:|---:|---:|---:|
 | Total tok/s, Mia (DFlash2) | 245.5 | 336.6 | 385.5 | 436.6 |
-| Total tok/s, ours DFlash2 | 129.0 (-47.5 %) | not run | not run | 256.2 (-41.3 %) |
+| Total tok/s, ours DFlash2 | 129.0 (-47.5 %) | 192.5 (-42.8 %)¹ | 230.6 (-40.2 %)¹ | 256.2 (-41.3 %) |
 | Total tok/s, ours MTP | 131.6 (-46.4 %) | 166.5 (-50.5 %) | 190.5 (-50.6 %) | 206.8 (-52.6 %) |
 | tok/s per stream, Mia | 245.5 | 169.1 | 132.0 | 110.3 |
-| tok/s per stream, ours DFlash2 | 128.6 (-47.6 %) | not run | not run | 64.9 (-41.2 %) |
+| tok/s per stream, ours DFlash2 | 128.6 (-47.6 %) | 99.2 (-41.3 %)¹ | 78.8 (-40.3 %)¹ | 64.9 (-41.2 %) |
 | tok/s per stream, ours MTP | 131.5 (-46.4 %) | 85.8 (-49.3 %) | 65.2 (-50.6 %) | 53.0 (-51.9 %) |
 | TTFT, Mia | 54 ms | 74 ms | 99 ms | 122 ms |
-| TTFT, ours DFlash2 | 55 ms | not run | not run | 88 ms |
+| TTFT, ours DFlash2 | 55 ms | 53 ms¹ | 67 ms¹ | 88 ms |
 | TTFT, ours MTP | 53 ms | 81 ms | 96 ms | 124 ms |
+
+¹ 2026-12-16, same image, prompt and settings, another pod (1 / 4 streams that day: 134.7 / 259.6).
 
 Decode: Mia does not publish her prompt. Ours is "write a long, detailed story about a lighthouse
 keeper", 1,024 tokens a stream, which drafts poorly (about half of the drafted tokens accepted).
@@ -173,6 +175,8 @@ With DFlash2 at one stream, a code prompt ("Python Fibonacci function") gives 24
 
 ### Why decode is below Mia's table
 
+- **Update 2026-12-16:** on fixed standard prompts DFlash2 matches Mia's prose and beats her code
+  figure; the engine step itself is 3.9 ms slower. See [Speed test (2026-12-16)](#speed-test-2026-12-16).
 - **The prompt.** Drafted decode speed follows how predictable the text is. One stream with DFlash2:
   a long story 127-135 tok/s, "explain GPU matrix multiplication" 184-201, "Python Fibonacci
   function" 246-268 (Mia's table: 245.5). Thinking and temperature change little.
@@ -182,6 +186,72 @@ With DFlash2 at one stream, a code prompt ("Python Fibonacci function") gives 24
   exchanges between the GPUs, so the GPU pair (on two CPU sockets here) is not the main cause.
   Tried without gain: `TF_GLM_L2PF=1` (+1.5 % round time) and pinning each rank to its GPU's CPU
   socket (no change). Details: [results/dec/](results/dec/).
+
+### Speed test (2026-12-16)
+
+Second pod, same machine type and image (`g2bee9bf`), ECC on, both cards in P0 under load at 200-280 W
+of 600 W. [scripts/bench.py](scripts/bench.py) `--standard`, so every figure is the engine's own and
+the prompts are fixed ([Comparable speed test](#comparable-speed-test)). Pod time 2 h 10 min, about
+$11.50. Raw results: [results/std-dflash2/](results/std-dflash2/),
+[results/dflash2-prefill-streams/](results/dflash2-prefill-streams/), [results/std-none/](results/std-none/),
+[results/std-none-headq8/](results/std-none-headq8/), [results/std-none-sys/](results/std-none-sys/).
+
+| Standard prompts, one stream, DFlash2 | ms a round | tokens a round | tok/s | Mia |
+|---|---:|---:|---:|---:|
+| MT-Bench (prose) | 15.35 | 2.83 | 184.6 | 185 (prose) |
+| Translation | 15.91 | 3.49 | 219.3 | |
+| Summarisation | 16.58 | 3.36 | 202.6 | |
+| QA | 14.62 | 2.49 | 169.9 | |
+| GSM8K maths | 17.35 | 4.63 | 266.9 | |
+| RAG | 15.88 | 2.98 | 187.8 | |
+| HumanEval (code) | 23.74 | 11.17 | 470.5 | 302 (code) |
+| All 56 | 16.05 | 3.38 | 210.4 | |
+
+| Plain step, `DRAFTER=none` (512 tokens, 3 runs) | ms a step | tok/s |
+|---|---:|---:|
+| Mia's notes (91 patches, older engine) | 7.05 | 142 |
+| Mia's notes, no patches, 400 W | 9.37 | 107 |
+| Ours, `HEAD=bf16` (default), GPUs on one CPU socket (NODE) | 10.96 | 91.3 |
+| Ours, `HEAD=q8` | 10.63 (-0.33) | 94.1 |
+| Ours, `HEAD=bf16`, GPUs on two sockets (SYS), after a restart moved the pod | 10.80 | 92.6 |
+
+All 56 standard prompts give the same plain step within ±0.2 ms, so the text does not change it.
+
+Prefill, fit up to 40K prompt tokens: 34 ms fixed and 5,545 tok/s a further token (Mia: 102 ms and
+6,086). 1K: 4,984 tok/s, 4K: 5,125, 16K: 5,422, 64K: 5,568.
+
+What it shows:
+
+- **In use, DFlash2 matches Mia**: prose 184.6 against her 185 tok/s, code 470.5 against 302. Yesterday's
+  "30 % behind" came from the prompts and timing through the proxy, not the engine. Our drafter takes
+  more tokens a round, which makes up for the slower rounds.
+- **The engine step is 3.9 ms slower than her notes** (10.96 against 7.05 ms). Not the GPU link (NODE
+  and SYS within 0.2 ms), not power (under half the limit), not the memory P-state (P0). Ours is close
+  to her unpatched 9.37 ms, so the difference is most likely her later engine work (91 patches against
+  the 16 in her published recipe). Closing it means porting engine patches, not changing settings.
+- **The 120 ms extra prefill cost a request is gone**: it was the proxy and client timing. What is left
+  is about 9 % less prefill speed a token.
+- **`HEAD=q8`** saves 0.33 ms a step (3 %), Mia's note says 2-4 %. Small and safe; not made the default.
+- **Fewer routed experts does not work** (`scripts/set_topk.sh 6`): the engine no longer recognises the
+  checkpoint's layout, tries to load all 163.6 GiB onto one card ("do not fit the 90.4 GiB the CUDA
+  memory budget grants") and the pod restarts in a loop until `restore`. It needs engine changes.
+- **Without a drafter, more streams add nothing**: 1, 2 and 4 streams all total about 90 tok/s.
+
+Lessons for the next run:
+
+- `runpodctl pod update --env` **merges** into the pod's variables: a key left out keeps its old value.
+  Set every changed key explicitly (`HEAD=bf16` to go back).
+- Each `update` restarts the whole pod: about 6 minutes, and the SSH port changes (read it again with
+  `runpodctl pod get`). It may also move the pod to another GPU pair on the same machine.
+- A first start on a new machine pulls the image for about 10 minutes before the model download.
+
+Open for a next run:
+
+- The new image (`CONTEXT=auto` fix, built 2026-12-16) is not tested on a pod yet.
+- `DENSE=q6` / `q4` step time (Mia: q4 -1.06 ms) with a quality check; `HEAD=q8` with DFlash2.
+- `TF_GLM_PROF=1` on a 4K prefill, for the 9 % prefill rate.
+- Which of Mia's later engine changes give the 3.9 ms (her `docs/glm.md` list: CUDA graphs, expert-kernel
+  re-tile, cost-model reseed) and whether they can be ported onto TensorFold 1.3.0.
 
 ### Pelicans
 
@@ -229,11 +299,13 @@ It runs, at one stream, temperature 0 and thinking off:
    translation, summarisation, QA, GSM8K maths, RAG), the shared prompt set of speculative-decoding papers,
    plus 8 [HumanEval](https://github.com/openai/human-eval) functions for code; up to 512 tokens each;
 4. **prefill** (with `--prefill`): random words, plus a straight-line fit up to 40K prompt tokens into a
-   fixed cost a request and a rate a further token (ours on 2026-12-15: 224 ms and 6,447 tok/s;
+   fixed cost a request and a rate a further token (ours on 2026-12-16: 34 ms and 5,545 tok/s;
    Mia's table: 102 ms and 6,086 tok/s).
 
 ```bash
-scripts/bench.py --label std-dflash2 --standard --prefill --streams   # bare --prefill/--streams skip those; drop them for the full set
+scripts/bench.py --label std-dflash2 --standard                       # everything: hardware, step, standard, prefill, streams 1-4
+scripts/bench.py --label std-none --standard --prefill --streams      # a bare --prefill / --streams SKIPS that part
+scripts/bench.py --label pf --prefill 1024 4096 16384 --streams 2 3   # chosen sizes / stream counts only
 ```
 
 TensorFold's own `tensorfold-native benchmark` (community-v2 code and chat fixtures, five repeats,
@@ -241,11 +313,13 @@ TensorFold's own `tensorfold-native benchmark` (community-v2 code and chat fixtu
 common yardstick; on the pod it can attach to the running server with `--server http://127.0.0.1:8000
 --model-id GLM-5.3-Flash --backend cuda`.
 
-Speed experiments that need no rebuild, each applied with a restart (about 3.5 minutes):
+Speed experiments that need no rebuild, each applied with a restart (about 6 minutes, see the lessons above):
 
 - `HEAD=q8` (LM head at 8 bits) and `DENSE=q6`/`q4` (dense linears; Mia measured q4 at 1.06 ms less a
-  step, with a quality risk): pod environment, `runpodctl pod update --env`.
-- Fewer routed experts a token (the model's own is 8):
+  step, with a quality risk): pod environment, `runpodctl pod update --env` (merges: give every changed key).
+  `HEAD=q8` measured: -0.33 ms a step. `DENSE` not measured yet.
+- Fewer routed experts a token (the model's own is 8). **Does not work with this engine** (2026-12-16:
+  6 experts fails to load, see the speed test); kept for a later engine:
   `POD_SSH=... scripts/set_topk.sh 6`, restart, measure, then `scripts/set_topk.sh restore` and restart.
   It edits `num_experts_per_tok` in the checkpoint's `config.json` on the volume, keeping the original as
   `config.json.orig`; the entrypoint warns at start while it is not 8. Answers change: never leave it set.

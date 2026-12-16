@@ -1,0 +1,115 @@
+{
+ "label": "dflash2-prefill-streams",
+ "prefill": [
+  {
+   "target": 1024,
+   "prompt_tokens": 947,
+   "ttft_s": 0.19,
+   "client_ttft_s": 0.91,
+   "tok_s": 4984.2
+  },
+  {
+   "target": 2048,
+   "prompt_tokens": 1878,
+   "ttft_s": 0.326,
+   "client_ttft_s": 1.15,
+   "tok_s": 5760.7
+  },
+  {
+   "target": 4096,
+   "prompt_tokens": 3741,
+   "ttft_s": 0.73,
+   "client_ttft_s": 1.44,
+   "tok_s": 5124.7
+  },
+  {
+   "target": 8192,
+   "prompt_tokens": 7464,
+   "ttft_s": 1.415,
+   "client_ttft_s": 2.79,
+   "tok_s": 5274.9
+  },
+  {
+   "target": 16384,
+   "prompt_tokens": 14911,
+   "ttft_s": 2.75,
+   "client_ttft_s": 4.41,
+   "tok_s": 5422.2
+  },
+  {
+   "target": 32768,
+   "prompt_tokens": 29806,
+   "ttft_s": 5.388,
+   "client_ttft_s": 7.77,
+   "tok_s": 5531.9
+  },
+  {
+   "target": 65536,
+   "prompt_tokens": 59595,
+   "ttft_s": 10.703,
+   "client_ttft_s": 14.24,
+   "tok_s": 5568.1
+  }
+ ],
+ "prefill_fit": {
+  "fixed_ms": 34,
+  "marginal_tok_s": 5545,
+  "points": 6
+ },
+ "decode": [
+  {
+   "streams": 1,
+   "output_tokens": 1024,
+   "total_tok_s": 134.7,
+   "per_stream_tok_s": 134.6,
+   "ttft_ms": 51,
+   "draft_acceptance": 0.54
+  },
+  {
+   "streams": 2,
+   "output_tokens": 2048,
+   "total_tok_s": 192.5,
+   "per_stream_tok_s": 99.2,
+   "ttft_ms": 53,
+   "draft_acceptance": 0.536
+  },
+  {
+   "streams": 3,
+   "output_tokens": 3072,
+   "total_tok_s": 230.6,
+   "per_stream_tok_s": 78.8,
+   "ttft_ms": 67,
+   "draft_acceptance": 0.545
+  },
+  {
+   "streams": 4,
+   "output_tokens": 4096,
+   "total_tok_s": 259.6,
+   "per_stream_tok_s": 67.1,
+   "ttft_ms": 89,
+   "draft_acceptance": 0.546
+  }
+ ],
+ "date": "2026-12-16T19:48:16Z",
+ "mia": {
+  "prefill_tok_s": {
+   "4K": 5943.1,
+   "64K": 5961.5,
+   "256K": 5503.1
+  },
+  "decode_total_tok_s": {
+   "1": 245.5,
+   "2": 336.6,
+   "3": 385.5,
+   "4": 436.6
+  },
+  "prefill_fit_upto_40k": {
+   "fixed_ms": 102,
+   "marginal_tok_s": 6086
+  },
+  "plain_step_ms": 7.05,
+  "prose_tok_s": 185,
+  "code_tok_s": 302,
+  "note": "Mia: 400 W cap, DFlash2 drafter (her default); step, prose and code tok/s from her docs/handoff.md (91 patches, older engine)"
+ }
+}

@@ -4,6 +4,10 @@
 # start (config.zig), so restart the pod afterwards (runpodctl pod restart <id>, ~3.5 min).
 # The model was trained with 8: fewer change the answers. Never leave it set for serving.
 #
+# DOES NOT WORK with TensorFold 1.3.0 (tested 2026-12-16): with 6 the engine no longer recognises the
+# checkpoint's layout, tries to load all 163.6 GiB onto one card and the pod restarts in a loop.
+# Run `restore` (SSH is up for a few seconds each restart) to recover. Kept for a later engine.
+#
 #   POD_SSH="root@<ip> -p <port>" scripts/set_topk.sh 6        # 6 experts a token
 #   POD_SSH="root@<ip> -p <port>" scripts/set_topk.sh restore  # the checkpoint's own config.json
 #   POD_SSH="root@<ip> -p <port>" scripts/set_topk.sh show
