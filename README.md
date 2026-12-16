@@ -2,8 +2,9 @@
 
 > [!WARNING]
 > **Work in progress.** Image `61ef814d790a-013bb364d4cd-g2bee9bf` serves on a 2× RTX PRO 6000 pod and
-> passed the tests below (2026-12-15). Set `CONTEXT=524288`: `CONTEXT=auto` restarts in a loop on
-> RunPod's cards (fix pending). See [PRD.md](PRD.md) for the plan.
+> passed the tests below (2026-12-15); on that image set `CONTEXT=524288`, because its default
+> `CONTEXT=auto` restarts in a loop on RunPod's cards. Later images default to 524288 and fix the
+> `auto` sizing (not yet tested on a pod). See [PRD.md](PRD.md) for the plan.
 
 Runs [Mia's AI Lab recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold)
 for GLM-5.3-Flash (TensorFold engine, EXL3 4bpw, TP=2) on a rented 2× RTX PRO 6000 pod and serves
@@ -63,7 +64,7 @@ docker buildx bake --load runpod
 | `TENSORFOLD_API_KEY` | none, **required** | `{{ RUNPOD_SECRET_TENSORFOLD_API_KEY }}` |
 | `DRAFTER` | `mtp` | `mtp` (the checkpoint's own MTP head), `dflash2` (faster, **non-commercial** CC BY-NC-ND 4.0) or `none` |
 | `PARALLEL` | `4` | |
-| `CONTEXT` | `auto` | **set `524288`** for now: RunPod's cards leave 5.8 GiB for the KV pool, too little for 1M, and the `auto` retry loops (fix pending) |
+| `CONTEXT` | `524288` | tokens a stream's window; `auto` tries 1M and steps down to what fits (RunPod's cards leave about 6 GiB for the KV pool: 1M does not fit, about 660K should). Images up to `g2bee9bf`: default `auto`, which restarts in a loop there, so set `524288` |
 | `THINKING` | `0` | `1` turns thinking on |
 | `REASONING_EFFORT` | `high` | |
 | `GPU_PRICE_PER_HR` | `5.44` (secure cloud was `5.38` on 2026-12-15) | only for the cost lines in the log |
@@ -72,7 +73,6 @@ docker buildx bake --load runpod
 | `SERVED_NAME` | `GLM-5.3-Flash` | model name in the API |
 | `VISION` | `1` | images through rank 0's vision tower (no video) |
 | `KV`, `KV_PAGES`, `DENSE`, `HEAD`, `MEMORY_RESERVE_GIB`, `MAX_TOKENS`, `PROMPT_CACHE_GIB`, `SERVE_EXTRA_ARGS` | Mia's defaults | same meaning as in her `scripts/config.sh` |
-
 Any other `TF_*`, `TENSORFOLD_*` or `NCCL_*` variable reaches the ranks unchanged.
 
 How a boot works ([entrypoint.sh](entrypoint.sh), the in-container part of Mia's `start.sh`):
@@ -86,7 +86,9 @@ How a boot works ([entrypoint.sh](entrypoint.sh), the in-container part of Mia's
    container cannot. Writes her chat template with the effort line only for thinking requests.
 4. Starts rank 1 (GPU 1), then rank 0 (GPU 0, HTTP), and waits for `/health`. With `CONTEXT=auto`
    it tries 1M tokens first; if the engine refuses with its memory figures it starts again with the
-   window they allow, and keeps that window for the next boot (`/workspace/.state/context-fit.tsv`).
+   window they allow (the KV budget less the other streams' fixed parts), and keeps that window for
+   the next boot with the same settings and GPUs (`/workspace/.state/context-fit.tsv`). If every
+   attempt fails it keeps a smaller window there before exiting, so RunPod's restart starts lower.
    The first boot also hashes the checkpoint once per rank (cached in `/workspace/zig-home`).
 5. Runs a smoke request, then watches the ranks: if one exits, it stops the other and exits, and
    RunPod restarts the container.
@@ -206,6 +208,49 @@ scripts/axel_suite.py --label <label> needle --needle-tokens 60000 128000 256000
 scripts/bench.py --label <label>
 U=$BASE_URL scripts/mia_dec.py <label>
 ```
+
+### Comparable speed test
+
+Drafted decode speed depends on the text, so a tok/s figure on one prompt compares poorly with
+another setup. `scripts/bench.py --standard` reports the two parts separately, from the engine's own
+`done` lines:
+
+- **ms a round**: the engine and the hardware. With `DRAFTER=none` a round is one token, so this is the
+  plain decode step (Mia's notes: 7.05 ms).
+- **tokens a round**: the drafter and the text. tok/s = tokens a round / ms a round.
+
+It runs, at one stream, temperature 0 and thinking off:
+
+1. **hardware**: ECC, clocks (also sampled under load), power limit, P-state, PCIe link, topology, CPU and
+   the engine's settings line, so two runs can be told apart;
+2. **step**: one fixed prompt, 512 tokens with `ignore_eos`, three times;
+3. **standard prompts**: [prompts/standard.jsonl](prompts/standard.jsonl), 56 fixed prompts:
+   8 from each of [Spec-Bench](https://github.com/hemingkx/Spec-Bench)'s six groups (MT-Bench,
+   translation, summarisation, QA, GSM8K maths, RAG), the shared prompt set of speculative-decoding papers,
+   plus 8 [HumanEval](https://github.com/openai/human-eval) functions for code; up to 512 tokens each;
+4. **prefill** (with `--prefill`): random words, plus a straight-line fit up to 40K prompt tokens into a
+   fixed cost a request and a rate a further token (ours on 2026-12-15: 224 ms and 6,447 tok/s;
+   Mia's table: 102 ms and 6,086 tok/s).
+
+```bash
+scripts/bench.py --label std-dflash2 --standard --prefill --streams   # bare --prefill/--streams skip those; drop them for the full set
+```
+
+TensorFold's own `tensorfold-native benchmark` (community-v2 code and chat fixtures, five repeats,
+[docs](https://github.com/ashhart/TensorFold/blob/main/docs/community-benchmarks.md)) is the other
+common yardstick; on the pod it can attach to the running server with `--server http://127.0.0.1:8000
+--model-id GLM-5.3-Flash --backend cuda`.
+
+Speed experiments that need no rebuild, each applied with a restart (about 3.5 minutes):
+
+- `HEAD=q8` (LM head at 8 bits) and `DENSE=q6`/`q4` (dense linears; Mia measured q4 at 1.06 ms less a
+  step, with a quality risk): pod environment, `runpodctl pod update --env`.
+- Fewer routed experts a token (the model's own is 8):
+  `POD_SSH=... scripts/set_topk.sh 6`, restart, measure, then `scripts/set_topk.sh restore` and restart.
+  It edits `num_experts_per_tok` in the checkpoint's `config.json` on the volume, keeping the original as
+  `config.json.orig`; the entrypoint warns at start while it is not 8. Answers change: never leave it set.
+
+The quality-changing ones need a quality check before any further use.
 
 ## License
 

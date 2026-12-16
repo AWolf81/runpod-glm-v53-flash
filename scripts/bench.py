@@ -9,12 +9,26 @@ Decode: N streams at once, prose prompt, temperature 0.7, thinking on, DECODE_TO
   BASE_URL=... TENSORFOLD_API_KEY=... POD_SSH="root@<ip> -p <port>" \
     scripts/bench.py --label mtp-ctx512k [--prefill 4096 8192 ...] [--streams 1 2 3 4]
 Writes results/<label>/bench.json. Standard library only.
+
+--standard (needs POD_SSH: the figures are the engine's own, not the proxy's) adds the comparable set:
+  hardware  ECC, clocks (also sampled under load), power limit, P-state, topology, CPU, engine settings.
+  step      one fixed prompt, temperature 0, STEP_TOKENS (512) with ignore_eos, 3 times: ms a round and
+            tokens a round. With DRAFTER=none a round is one token, so this is the plain step.
+  standard  prompts/standard.jsonl (56 prompts: Spec-Bench's 6 groups, 8 each, plus 8 HumanEval),
+            one stream, temperature 0, thinking off, up to STANDARD_TOKENS (512), natural end.
+            Per group and overall: ms a round (engine + hardware) and tokens a round (drafter + text);
+            tok/s = tokens a round / ms a round.
+  prefill   as without --standard, plus a straight-line fit of TTFT on prompt tokens up to 40K:
+            fixed ms a request and tok/s a further token.
+  scripts/bench.py --label std-dflash2 --standard [--prefill ...] [--streams 1 2 3 4]
 """
 import argparse
 import json
 import os
 import random
 import re
+import shlex
+import subprocess
 import sys
 import threading
 import time
@@ -42,6 +56,85 @@ def prefill(base, key, sizes):
                      "client_ttft_s": r["ttft_s"], "tok_s": round(r["prompt_tokens"] / ttft, 1)})
         print(f"  prefill {n:>7}: {r['prompt_tokens']} tok, TTFT {ttft:.2f} s, {rows[-1]['tok_s']} tok/s", flush=True)
     return rows
+
+
+def prefill_fit(rows, upto=40000):
+    """TTFT = fixed + tokens / rate, least squares over the sizes up to `upto` prompt tokens."""
+    pts = [(r["prompt_tokens"], r["ttft_s"]) for r in rows if r["prompt_tokens"] and r["prompt_tokens"] <= upto]
+    if len(pts) < 2:
+        return None
+    n = len(pts)
+    mx, my = sum(x for x, _ in pts) / n, sum(y for _, y in pts) / n
+    slope = sum((x - mx) * (y - my) for x, y in pts) / sum((x - mx) ** 2 for x, _ in pts)
+    return {"fixed_ms": round(1000 * (my - slope * mx)), "marginal_tok_s": round(1 / slope), "points": n}
+
+
+def ssh(cmd):
+    target = os.environ.get("POD_SSH") or sys.exit("--standard needs POD_SSH")
+    return subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", *shlex.split(target), cmd],
+                          capture_output=True, text=True, timeout=120).stdout.strip()
+
+
+LOAD_QUERY = "nvidia-smi --query-gpu=index,pstate,clocks.mem,clocks.sm,power.draw --format=csv,noheader"
+
+
+def hardware():
+    q = ("index,name,pci.bus_id,driver_version,ecc.mode.current,pstate,clocks.max.memory,clocks.max.sm,"
+         "power.limit,power.max_limit,pcie.link.gen.current,pcie.link.width.current,memory.total")
+    return {
+        "gpus": ssh(f"nvidia-smi --query-gpu={q} --format=csv").splitlines(),
+        "topology": ssh("nvidia-smi topo -m").splitlines(),
+        "cpu": ssh("lscpu | grep -E 'Model name|^Socket|NUMA node[0-9]* CPU'").splitlines(),
+        "engine": ssh("grep -h -E 'image |settings:|attempt [0-9]+:' "
+                      "$(ls -t /workspace/logs/entrypoint-*.log | head -1) | tail -4").splitlines(),
+    }
+
+
+def per_round(rs):
+    """Sums over requests: ms a round, tokens a round, tok/s (the engine's decode seconds)."""
+    rs = [r for r in rs if r["server_decode_s"] and r["server_tokens"]]
+    if not rs:
+        return None
+    # the engine's decode seconds run from the first token, so the first token is not in them
+    tok = sum(r["server_tokens"] - 1 for r in rs)
+    rounds = sum(r["server_rounds"] or r["server_tokens"] - 1 for r in rs)  # no drafter: a round is a token
+    sec = sum(r["server_decode_s"] for r in rs)
+    acc = [(r["draft_accepted"], r["draft_n"]) for r in rs if r["draft_n"]]
+    return {"requests": len(rs), "tokens": tok, "rounds": rounds, "ms_per_round": round(1000 * sec / rounds, 2),
+            "tokens_per_round": round(tok / rounds, 3), "tok_s": round(tok / sec, 1),
+            "draft_acceptance": round(sum(a for a, _ in acc) / sum(n for _, n in acc), 3) if acc else None}
+
+
+def step(base, key, tokens):
+    prompt = "Explain, step by step, how a four-stroke petrol engine works."
+    sample = {}
+    t = threading.Timer(4.0, lambda: sample.setdefault("under_load", ssh(LOAD_QUERY).splitlines()))
+    t.start()
+    rs = [chat(base, key, prompt, max_tokens=tokens, extra={"temperature": 0, "ignore_eos": True}) for _ in range(3)]
+    t.cancel()
+    row = per_round(rs) or {}
+    row["gpus_under_load"] = sample.get("under_load")
+    print(f"  step: {row.get('ms_per_round')} ms a round, {row.get('tokens_per_round')} tokens a round, "
+          f"{row.get('tok_s')} tok/s; under load {row.get('gpus_under_load')}", flush=True)
+    return row
+
+
+def standard(base, key, tokens):
+    prompts = [json.loads(line) for line in (ROOT / "prompts" / "standard.jsonl").read_text().splitlines()]
+    done = []
+    for i, p in enumerate(prompts, 1):
+        r = chat(base, key, p["prompt"], max_tokens=tokens, extra={"temperature": 0})
+        r.update(prompt_id=p["id"], group=p["group"])
+        done.append({k: v for k, v in r.items() if k not in ("reasoning", "tool_calls")})
+        print(f"  {i:>2}/{len(prompts)} {p['id']:<16} {p['group']:<15} {r['server_tokens']} tok, "
+              f"{r['server_rounds']} rounds, {r['server_decode_tok_s']} tok/s", flush=True)
+    groups = {g: per_round([r for r in done if r["group"] == g]) for g in dict.fromkeys(p["group"] for p in prompts)}
+    groups["all"] = per_round(done)
+    for g, v in groups.items():
+        if v:
+            print(f"  {g:<15} {v['ms_per_round']:>6} ms/round  {v['tokens_per_round']:>5} tok/round  "
+                  f"{v['tok_s']:>6} tok/s", flush=True)
+    return {"groups": groups, "requests": done}
 
 
 def decode(base, key, streams, tokens):
@@ -80,6 +173,7 @@ def main():
     ap.add_argument("--prefill", type=int, nargs="*", default=[4096, 8192, 16384, 32768, 65536, 131072, 262144])
     ap.add_argument("--streams", type=int, nargs="*", default=[1, 2, 3, 4])
     ap.add_argument("--decode-tokens", type=int, default=int(os.environ.get("DECODE_TOKENS", 1024)))
+    ap.add_argument("--standard", action="store_true", help="hardware, step and standard-prompt sets (see above)")
     a = ap.parse_args()
     key = os.environ.get("TENSORFOLD_API_KEY") or sys.exit("set TENSORFOLD_API_KEY")
     base = re.sub(r"/(v1)?/?$", "", os.environ.get("BASE_URL", "http://localhost:8000"))
@@ -88,9 +182,21 @@ def main():
     path = out / "bench.json"
     res = json.loads(path.read_text()) if path.exists() else {"label": a.label}
     chat(base, key, "Say hi.", max_tokens=8)  # warm-up
+    if a.standard:
+        print("== hardware", flush=True)
+        res["hardware"] = hw = hardware()
+        print("\n".join(hw["gpus"] + hw["engine"]), flush=True)
+        print("== step", flush=True)
+        res["step"] = step(base, key, int(os.environ.get("STEP_TOKENS", 512)))
+        path.write_text(json.dumps(res, indent=1))
+        print("== standard prompts", flush=True)
+        res["standard"] = standard(base, key, int(os.environ.get("STANDARD_TOKENS", 512)))
+        path.write_text(json.dumps(res, indent=1))
     if a.prefill:
         print("== prefill", flush=True)
         res["prefill"] = prefill(base, key, a.prefill)
+        res["prefill_fit"] = prefill_fit(res["prefill"])
+        print(f"  fit up to 40K prompt tokens: {res['prefill_fit']}", flush=True)
         path.write_text(json.dumps(res, indent=1))
     if a.streams:
         print("== decode", flush=True)
@@ -98,7 +204,10 @@ def main():
     res["date"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     res["mia"] = {"prefill_tok_s": {"4K": 5943.1, "64K": 5961.5, "256K": 5503.1},
                   "decode_total_tok_s": {"1": 245.5, "2": 336.6, "3": 385.5, "4": 436.6},
-                  "note": "Mia: 400 W cap, DFlash2 drafter (her default)"}
+                  "prefill_fit_upto_40k": {"fixed_ms": 102, "marginal_tok_s": 6086},
+                  "plain_step_ms": 7.05, "prose_tok_s": 185, "code_tok_s": 302,
+                  "note": "Mia: 400 W cap, DFlash2 drafter (her default); step, prose and code tok/s from her "
+                          "docs/handoff.md (91 patches, older engine)"}
     path.write_text(json.dumps(res, indent=1))
     print(f"saved {path}")
 

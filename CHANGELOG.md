@@ -12,3 +12,11 @@
   pelicans and cost tables in the README. Test scripts `scripts/axel_suite.py`, `scripts/bench.py`
   (adapted to TensorFold) and `scripts/mia_dec.py` (Mia's decode benchmark), prompts from the
   DeepSeek repo. Found: `CONTEXT=auto` restart loop on RunPod's cards.
+- `CONTEXT=auto` restart loop fixed: the window is sized as (KV budget - the other streams' fixed
+  parts) / GiB a token, later refusals use earlier attempts' figures, and a start that still fails
+  keeps a smaller window for RunPod's restart. The kept window is keyed to the GPUs too. Default
+  `CONTEXT` is now `524288` (tested); `auto` sizes to about 660K on RunPod's cards (not yet tested).
+- Comparable speed test: `scripts/bench.py --standard` (hardware facts, ms a round and tokens a round
+  from the engine's own lines, 56 fixed Spec-Bench and HumanEval prompts in `prompts/standard.jsonl`,
+  prefill fit into fixed cost and rate). `scripts/set_topk.sh` for a speed experiment with fewer
+  routed experts, no new image (edits the volume's `config.json`, keeps the original; answers change).

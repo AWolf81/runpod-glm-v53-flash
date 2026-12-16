@@ -109,6 +109,8 @@ def chat(base, key, messages, max_tokens=None, thinking=False, effort=None, extr
         "server_prompt_tok_s": round(usage.get("prompt_tokens", 0) / float(srv["ttft"]), 1)
         if srv.get("ttft") and float(srv["ttft"]) > 0 else None,
         "draft_accepted": int(a) if a.isdigit() else None, "draft_n": int(d) if d.isdigit() else None,
+        "server_tokens": int(srv["tokens"]) if srv.get("tokens", "").isdigit() else None,
+        "server_rounds": int(srv["rounds"]) if srv.get("rounds", "").isdigit() else None,
     }
 
 

@@ -14,4 +14,10 @@ The recipe's `LICENSE`, `NOTICE.md` and `CREDITS.md` are copied into the image a
 | [GLM-5.3-Flash EXL3 4bpw TensorFold checkpoint](https://huggingface.co/Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold) | `76c0b517` | MIT (GLM-5.3-Flash model card) | downloaded at first boot, not in the image |
 | [GLM-5.3-Flash DFlash2 drafter](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) | `bf582e4e` | **CC BY-NC-ND 4.0, non-commercial** | downloaded only with `DRAFTER=dflash2` |
 
+Test prompts in `prompts/standard.jsonl` (used by `scripts/bench.py --standard`, not in the image):
+48 first-turn questions from [Spec-Bench](https://github.com/hemingkx/Spec-Bench) (Apache-2.0; drawn
+from MT-Bench, WMT14, CNN/DailyMail, Natural Questions, GSM8K and DPR) and 8 function stubs from
+[HumanEval](https://github.com/openai/human-eval) (MIT, © OpenAI), unchanged except for HumanEval's
+one-line instruction in front.
+
 Check the recipe's `CREDITS.md` at each pin update; this table summarises it, it does not replace it.

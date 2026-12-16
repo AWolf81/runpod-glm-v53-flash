@@ -33,7 +33,7 @@ DRAFTER_BITS="${DRAFTER_BITS:-4}"
 MTP_DRAFTS="${MTP_DRAFTS:-}"
 MTP_CONFIDENCE="${MTP_CONFIDENCE:-}"
 PARALLEL="${PARALLEL:-4}"
-CONTEXT="${CONTEXT:-auto}"
+CONTEXT="${CONTEXT:-524288}"                # tested on RunPod's cards; auto: the largest window that fits. Mia: auto
 CONTEXT_MAX="${CONTEXT_MAX:-1048576}"
 CONTEXT_RETRY="${CONTEXT_RETRY:-1}"
 CONTEXT_RETRIES="${CONTEXT_RETRIES:-3}"
@@ -220,6 +220,10 @@ if old != text:  # rewritten only when it changes: the engine's digest cache kee
 print(f"bits 4 added (avg_bits {q.get('avg_bits')})")
 PY
 )" || die "cannot read ${MODEL_DIR}/config.json"
+# The experts a token (num_experts_per_tok) come from the checkpoint's config.json as it is on the
+# volume; scripts/set_topk.sh changes them there for a speed test, without a new image.
+experts="$(python3 -c 'import json,sys;c=json.load(open(sys.argv[1]));t=c.get("text_config") or c;print((t if "num_experts_per_tok" in t else c).get("num_experts_per_tok",""))' "${MODEL_DIR}/config.json" 2>/dev/null || true)"
+[[ -z "${experts}" || "${experts}" == 8 ]] || warn "num_experts_per_tok is ${experts}, not the model's 8 (scripts/set_topk.sh): a speed test, answers differ"
 rm -rf "${MODEL_VIEW}"
 mkdir -p "${MODEL_VIEW}"
 for f in "${MODEL_DIR}"/*; do ln -s "${f}" "${MODEL_VIEW}/${f##*/}"; done
@@ -352,7 +356,9 @@ wait_ready() {
 FIT_FILE="${STATE_DIR}/context-fit.tsv"
 FIT_KEY=$(printf '%s|' "${PATCHES_HASH}" "${MODEL_REV}" "${PARALLEL}" "${KV}" "${KV_PAGES}" "${DENSE}" "${HEAD}" \
     "${VISION}" "${VISION_MAX_IMAGES}" "${DRAFTER}" "${DRAFTER_BITS}" "${MEMORY_RESERVE_GIB}" "${PROMPT_CACHE_GIB}" \
-    "${CONTEXT_MAX}" "${SERVE_EXTRA_ARGS}" | sha256sum | cut -c1-16)
+    "${CONTEXT_MAX}" "${SERVE_EXTRA_ARGS}" \
+    "$(nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader 2>/dev/null | sort | tr '\n' ';')" \
+    | sha256sum | cut -c1-16)   # the GPUs too: the volume can move to another machine
 remembered_context() { [[ -f "${FIT_FILE}" ]] && awk -F'\t' -v k="${FIT_KEY}" '$1 == k { v = $2 } END { if (v != "") print v }' "${FIT_FILE}"; }
 remember_context() {
     { [[ ! -f "${FIT_FILE}" ]] || awk -F'\t' -v k="${FIT_KEY}" '$1 != k' "${FIT_FILE}"
@@ -361,13 +367,34 @@ remember_context() {
 }
 # A smaller window the engine's memory refusals in the ranks' logs allow; nothing when they show
 # none. Copied from Mia's start.sh fit_context (Apache-2.0).
+#
+# Ours, for shared KV pages (KV_PAGES=on, the default): the engine's own window takes its pages from
+# the same budget as the other streams' fixed parts (cuda_kv_pool.zig), so the window that fits is
+# (budget - others) / (GiB a token), not budget / (GiB a token): Mia's formula left the others out,
+# its window was refused again ("--parallel N needs X GiB for its other streams' fixed parts ...")
+# and that refusal names no window. The log holds every attempt of this start, oldest first, so a
+# later attempt can use an earlier one's GiB a token.
 fit_context() {   # fit_context <log file> <asked window>
-    python3 - "$1" "$2" "${CONTEXT_FIT_MARGIN}" "${CONTEXT}" "${CONTEXT_FIT_FIXED_GIB:-0.4}" <<'PY'
+    python3 - "$1" "$2" "${CONTEXT_FIT_MARGIN}" "${CONTEXT}" "${CONTEXT_FIT_FIXED_GIB:-0.4}" "${PARALLEL}" <<'PY'
 import re, sys
 text = open(sys.argv[1], errors="replace").read()
 asked, margin, auto, fixed = int(sys.argv[2]), float(sys.argv[3]), sys.argv[4] == "auto", float(sys.argv[5])
+streams = int(sys.argv[6]) if sys.argv[6].isdigit() else 1
 num = r"([0-9]+(?:\.[0-9]+)?)"
 w = None
+nostream = list(re.finditer(r"one at a ([0-9]+)-token window takes " + num + r" GiB of KV pages, and the budget leaves " + num + " GiB", text))
+toomany = list(re.finditer(r"--parallel ([0-9]+) needs " + num + r" GiB for its other streams' fixed parts, state runs and a page each, "
+                           r"and the CUDA memory budget leaves " + num + " GiB", text))
+nostream = [m for m in nostream if float(m.group(2)) > 0 and int(m.group(1)) > 0]
+per_token = float(nostream[-1].group(2)) / int(nostream[-1].group(1)) if nostream else None  # GiB a token
+if toomany and (not nostream or toomany[-1].start() > nostream[-1].start()):
+    others, room = float(toomany[-1].group(2)), float(toomany[-1].group(3))
+    w = (room - others) / per_token * margin if per_token else asked * 0.75
+    if w >= asked:  # the figures say it fits, the engine said no: step down instead
+        w = asked * 0.85
+elif nostream:
+    room = float(nostream[-1].group(3))
+    w = (room - fixed * max(streams - 1, 0)) / per_token * margin
 named = re.findall(r"largest fitting prompt-plus-reply window: ([0-9]+) tokens", text)
 if named:
     w = min(int(x) for x in named)
@@ -384,12 +411,6 @@ if w is None:  # windows a stream (--kv-cache fp8): the engine's own stream is i
             fits.append(((r + s) / n - f) / per_token * margin)
     if fits:
         w = min(fits)
-if w is None:  # shared KV pages (bf16, or fp8 with KV_PAGES=on): the engine's own window first, the other streams' fixed parts after
-    m = re.findall(r"one at a ([0-9]+)-token window takes " + num + r" GiB of KV pages, and the budget leaves " + num + " GiB", text)
-    if m:
-        w0, p, r = int(m[-1][0]), float(m[-1][1]), float(m[-1][2])
-        if p > 0:
-            w = w0 * r / p * margin * 0.9
 if w is None:
     m = re.findall(r"one at a ([0-9]+)-token window takes " + num + r" GiB, and " + num + " GiB is left after", text)
     if m:
@@ -407,15 +428,17 @@ PY
 
 if [[ "${CONTEXT}" == auto ]]; then
     CTX="$(remembered_context || true)"
-    if [[ -n "${CTX}" ]]; then log "context: ${CTX} (the window that served these settings last time)"
+    if [[ -n "${CTX}" ]]; then log "context: ${CTX} (kept from an earlier start with these settings and GPUs; delete ${FIT_FILE} to try ${CONTEXT_MAX} again)"
     else CTX="${CONTEXT_MAX}"; log "context: trying ${CTX}, then the largest window the engine's memory refusal allows"; fi
 else
     CTX="${CONTEXT}"
 fi
 
 ATTEMPT=1
+RUN_DIRS=()
 while :; do
     RUN_DIR="${LOG_DIR}/run-$(date -u +%Y%m%dT%H%M%SZ)-${ATTEMPT}"
+    RUN_DIRS+=("${RUN_DIR}")
     mkdir -p "${RUN_DIR}"
     ln -sfn -- "${RUN_DIR}" "${LOG_DIR}/current"
     build_serve_args "${CTX}"
@@ -425,21 +448,29 @@ while :; do
     wait_ready && break
 
     new=""
-    [[ "${CONTEXT_RETRY}" != 1 ]] || new="$(fit_context <(cat "${RUN_DIR}"/rank*.log 2>/dev/null) "${CTX}" || true)"
-    # On KV pages a refusal can name what fits ("fits: ... --context T"); under CONTEXT=auto take it.
+    # every attempt of this start, oldest first: a later refusal is sized with an earlier one's figures
+    [[ "${CONTEXT_RETRY}" != 1 ]] || new="$(fit_context <(for d in "${RUN_DIRS[@]}"; do cat "${d}"/rank*.log 2>/dev/null; done) "${CTX}" || true)"
+    # On KV pages a refusal can name what fits ("fits: ... --context T"); under CONTEXT=auto that wins.
     if grep -qh "for its other streams' fixed parts" "${RUN_DIR}"/rank*.log 2>/dev/null; then
-        fits="$(grep -ho 'fits: .*' "${RUN_DIR}"/rank*.log 2>/dev/null | tail -1)"
+        fits="$(grep -ho 'fits: .*' "${RUN_DIR}"/rank*.log 2>/dev/null | tail -1 || true)"
         t="$(grep -o -- '--context [0-9]*' <<< "${fits}" | grep -o '[0-9]*$' || true)"
         if [[ "${CONTEXT}" == auto && -n "${t}" ]] && (( t >= 8192 && t < CTX )); then
             new=$(( t * 99 / 100 / 1024 * 1024 ))
-        else
-            new=""
-            log "the KV page pool cannot hold ${PARALLEL} streams' fixed parts beside a ${CTX}-token window. ${fits}"
         fi
+        log "the KV page pool cannot hold ${PARALLEL} streams' fixed parts beside a ${CTX}-token window${fits:+. ${fits}}"
     fi
     stop_ranks
     for f in "${RUN_DIR}"/rank*.log; do log "--- ${f} (last 15 lines)"; tail -n 15 -- "${f}" || true; done
     if [[ -z "${new}" ]] || (( ATTEMPT > CONTEXT_RETRIES )); then
+        # RunPod restarts a container that exits. Under CONTEXT=auto keep a smaller window for that
+        # restart, so it does not begin at CONTEXT_MAX again and loop (seen on 2026-12-15).
+        if [[ "${CONTEXT}" == auto ]]; then
+            next="${new:-$(( CTX / 2 / 1024 * 1024 ))}"
+            if (( next >= 8192 && next < CTX )); then
+                remember_context "${next}"
+                log "the next start tries --context ${next} (kept in ${FIT_FILE})"
+            fi
+        fi
         die "a rank exited during startup (attempt ${ATTEMPT}, --context ${CTX}). Lower CONTEXT or PARALLEL, or raise MEMORY_RESERVE_GIB."
     fi
     warn "memory holds less than a ${CTX}-token window at --parallel ${PARALLEL}; starting again with --context ${new}"
