@@ -33,6 +33,8 @@ RUN apt-get update \
 COPY LICENSE THIRD_PARTY.md /opt/runpod/licenses/
 COPY third_party/recipe/LICENSE third_party/recipe/NOTICE.md third_party/recipe/CREDITS.md /opt/runpod/licenses/recipe/
 COPY third_party/recipe/templates/ /opt/runpod/templates/
+# EXPERIMENT: licence and credits of the engine patch stack (Mia's 1210 Spark recipe, Apache-2.0)
+COPY third_party/patches/ /opt/runpod/licenses/patches/
 
 COPY pins.env /opt/runpod/pins.env
 COPY entrypoint.sh /opt/runpod/entrypoint.sh
