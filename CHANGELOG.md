@@ -43,4 +43,6 @@
 - `docs/step-plan.md`: the plan from 8.68 ms a step to 7 ms or below. Phase 0 prepared: `NSYS=1` in the entrypoint
   (ranks under Nsight Systems, off by default) and `scripts/exp_sweep.sh` (per-kernel profile and a sweep of the
   decode switches tuned on GB10).
+- `scripts/opencode_test.sh` and `prompts/opencode/inventory/`: a real-life check with OpenCode on a small coding task
+  (visible and hidden tests, server figures per run).
 

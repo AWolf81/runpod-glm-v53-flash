@@ -67,3 +67,12 @@ stops with a clear error under `NSYS=1` only).
   `-cccl` `==13.0.*`); the driver here is 580 (CUDA 13.0). Zig 0.17.0 from ziglang.org (sha256 from its index).
 - The full engine build needs more than the ~5 GB of free RAM here (the Zig compile is killed); compile kernels and
   standalone harnesses locally, and let CI build the image.
+
+## Same pod, after the sweep: a real-life coding test
+
+`scripts/opencode_test.sh` (RUNS=3, `DRAFTER=mtp`, the defaults): OpenCode solves `prompts/opencode/inventory/task.md`
+(fix a bug, add a method, make the tests pass) against the pod. Per run: wall time, the agent's tests, 5 hidden tests
+it never saw, whether it left the tests untouched, and the server's own figures (requests, prompt and cached tokens,
+decode tok/s). OpenCode runs with its own config only (no user config or plugins) and may only edit files and run
+pytest, ls and cat in its throwaway folder.
+
