@@ -84,6 +84,7 @@ docker buildx bake --load runpod
 | `SERVED_NAME` | `GLM-5.3-Flash` | model name in the API |
 | `VISION` | `1` | images through rank 0's vision tower (no video) |
 | `HEAD` | `q8` | LM head bits (`bf16`, `q8`). q8: 0.2 ms a step less, NLL unchanged (Mia's RTX recipe: `bf16`) |
+| `NSYS` | `0` | `1`: profiling only. Installs Nsight Systems and starts each rank under `nsys launch` (sessions `tf-r0`, `tf-r1`); `scripts/exp_sweep.sh` records a window with `nsys start`/`stop` |
 | `GLM_MODEL` | empty | `v2-4bpw` serves Mia's `mul1` 4-bit checkpoint (pins.env) from its own folder instead; not tested yet |
 | `KV`, `KV_PAGES`, `DENSE`, `MEMORY_RESERVE_GIB`, `MAX_TOKENS`, `PROMPT_CACHE_GIB`, `SERVE_EXTRA_ARGS` | Mia's defaults | same meaning as in her `scripts/config.sh` |
 Any other `TF_*`, `TENSORFOLD_*` or `NCCL_*` variable reaches the ranks unchanged.
@@ -429,6 +430,8 @@ have. Mia's old RTX engine had a one-shot gather by CUDA IPC peer stores (her pa
 
 The plain step is now 8.55-8.68 ms against the 7.05 ms of Mia's old engine on her cards. In use (MTP, standard
 prompts) it is ahead of her published table for both prose and code.
+
+Next: [docs/step-plan.md](docs/step-plan.md), the plan from 8.68 ms to 7 ms or below; phase 0 is prepared.
 
 ### Pelicans
 

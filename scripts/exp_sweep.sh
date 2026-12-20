@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Phase 0 of docs/step-plan.md: where the plain decode step goes, kernel by kernel, and what the engine's own decode
+# switches are worth on RunPod's cards (their defaults were tuned on two GB10s). One restart a pass; every pass sets
+# every key (runpodctl pod update --env merges), plain step (DRAFTER=none, HEAD=q8, P2P gather on) and NLL.
+#   base     the defaults (the reference)
+#   gsk1/2/4 TF_EXL3_GATEUP_SK=1/2/4: the routed experts' gate/up split-K (default: chosen by cost)
+#   gbm0     TF_EXL3_GROUP_BM=0: the grouped EXL3 decode without its row-blocked grouping
+#   kwide0   TF_GLM_KDA_DECODE_WIDE=0: the KDA decode step without the wide variant
+#   hcfuse0  TF_GLM_HC_DEC_FUSE=0: hc_post + hc_pre unfused at decode
+#   hcmma0   TF_GLM_HC_MMA=0: the hc projections without tensor cores
+#   mla64_0  TF_GLM_MLA64=0
+#   l2pf1    TF_GLM_L2PF=1: next weights into L2 on a side stream (upstream turns it on for GB10 only)
+#   kpad1    TF_GLM_KDA_PAD=1
+#   nsys     NSYS=1: the ranks under Nsight Systems; one 128-token request recorded on both ranks; per-kernel
+#            summaries (cuda_gpu_kern_sum) and rank 0's kernel trace into results/sw-nsys/
+#   POD_ID=... TENSORFOLD_API_KEY=... IMG=... [SKIP_FIRST_UPDATE=1] [PASSES="base gsk1 ..."] scripts/exp_sweep.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export POD_ID="${POD_ID:?set POD_ID}" TENSORFOLD_API_KEY="${TENSORFOLD_API_KEY:?set TENSORFOLD_API_KEY}"
+export BASE_URL="https://${POD_ID}-8000.proxy.runpod.net"
+IMG="${IMG:?set IMG}"
+PASSES="${PASSES:-base nsys gsk1 gsk2 gsk4 gbm0 kwide0 hcfuse0 hcmma0 mla64_0 l2pf1 kpad1}"
+COMMON='"PARALLEL":"4","CONTEXT":"524288","THINKING":"0","REASONING_EFFORT":"high","GPU_PRICE_PER_HR":"5.38","HEAD":"q8","DENSE":"q8","DRAFTER":"none","TF_GLM_P2P_GATHER":"1","TF_GLM_PROF":"0"'
+KEY="\"TENSORFOLD_API_KEY\":\"${TENSORFOLD_API_KEY}\""
+# the switches' defaults (GATEUP_SK 0 = not set: chosen by cost; L2PF 0 = off, as unset on sm_120)
+declare -A DEF=([TF_EXL3_GATEUP_SK]=0 [TF_EXL3_GROUP_BM]=1 [TF_GLM_KDA_DECODE_WIDE]=1 [TF_GLM_HC_DEC_FUSE]=1
+                [TF_GLM_HC_MMA]=1 [TF_GLM_MLA64]=1 [TF_GLM_L2PF]=0 [TF_GLM_KDA_PAD]=0 [NSYS]=0)
+
+ssh_of() { runpodctl pod get "$POD_ID" | python3 -c '
+import json, sys
+s = json.load(sys.stdin).get("ssh") or {}
+if s.get("ip") and s.get("port"): print("root@%s -p %s" % (s["ip"], s["port"]))'; }
+
+wait_live() {
+    local t0=$SECONDS; sleep 90
+    until curl -fsS -m 10 -H "Authorization: Bearer ${TENSORFOLD_API_KEY}" "${BASE_URL}/v1/models" >/dev/null 2>&1; do
+        (( SECONDS - t0 < 3600 )) || { echo "not LIVE after 60 min"; return 1; }; sleep 20; done
+    echo "LIVE after $(( SECONDS - t0 )) s"
+    until POD_SSH="$(ssh_of)" && [[ -n "$POD_SSH" ]] && ssh -o BatchMode=yes -o ConnectTimeout=10 \
+        -o StrictHostKeyChecking=accept-new $POD_SSH true 2>/dev/null; do sleep 10; done
+    export POD_SSH
+}
+
+switch() {  # label, then KEY=VALUE overrides of DEF
+    local label=$1; shift
+    local -A v=(); local k kv env="{$KEY,$COMMON"
+    for k in "${!DEF[@]}"; do v[$k]=${DEF[$k]}; done
+    for kv in "$@"; do v[${kv%%=*}]=${kv#*=}; done
+    for k in "${!v[@]}"; do env+=",\"$k\":\"${v[$k]}\""; done
+    env+="}"
+    echo "=== $label: ${*:-defaults} ($(date -u +%H:%M) UTC)"
+    if [[ "${SKIP_FIRST_UPDATE:-0}" == 1 ]]; then SKIP_FIRST_UPDATE=0
+    else runpodctl pod update "$POD_ID" --env "$env" --image "$IMG" >/dev/null; fi
+    wait_live
+    mkdir -p "results/$label"
+    ssh -o BatchMode=yes $POD_SSH 'cat /opt/runpod/build-info; grep -hiE "settings:|p2p|nsys|kv pool|context|LIVE|warn|error" \
+        /workspace/logs/entrypoint-*.log /workspace/logs/current/rank0.log | tail -60' > "results/$label/startup.txt" 2>&1 || true
+}
+
+step() { STANDARD_TOKENS=32 python3 scripts/bench.py --label "$1" --standard --prefill --streams || echo "step failed"; }
+nll() { python3 scripts/nll.py --label "$1" || echo "nll failed"; }
+alive() { ssh -o BatchMode=yes $POD_SSH 'grep -h "rank exited\|BadChunk\|P2pGatherFailed\|panic" /workspace/logs/entrypoint-*.log /workspace/logs/current/rank*.log | tail -3' || true; }
+one() { python3 scripts/nll.py --compare sw-base "$1" 2>/dev/null || true; }
+
+request() {  # one 128-token greedy request through the proxy
+    curl -fsS -m 120 -H "Authorization: Bearer ${TENSORFOLD_API_KEY}" -H "Content-Type: application/json" \
+        -d '{"model":"GLM-5.3-Flash","messages":[{"role":"user","content":"Explain, step by step, how a four-stroke petrol engine works."}],"max_tokens":128,"temperature":0,"ignore_eos":true,"chat_template_kwargs":{"enable_thinking":false}}' \
+        "${BASE_URL}/v1/chat/completions" >/dev/null
+}
+
+nsys_pass() {
+    switch sw-nsys NSYS=1
+    request; request   # warm: first-request paths and the cost tables out of the record
+    ssh -o BatchMode=yes $POD_SSH 'mkdir -p /workspace/prof; for r in 0 1; do nsys start --session=tf-r$r --output=/workspace/prof/r$r --force-overwrite=true || echo "nsys start r$r failed"; done'
+    request
+    ssh -o BatchMode=yes $POD_SSH 'for r in 0 1; do nsys stop --session=tf-r$r || echo "nsys stop r$r failed"; done; sleep 5; cd /workspace/prof; ls -la;
+        for r in 0 1; do nsys stats --report cuda_gpu_kern_sum --format csv --output r$r r$r.nsys-rep >/dev/null 2>&1 || echo "stats r$r failed"; done
+        nsys stats --report cuda_gpu_trace --format csv --output r0 r0.nsys-rep >/dev/null 2>&1 || echo "trace r0 failed"; ls -la'
+    scp -q -P "${POD_SSH##* }" "${POD_SSH%% *}:/workspace/prof/*.csv" results/sw-nsys/ 2>/dev/null || echo "copy failed"
+    ls results/sw-nsys/
+}
+
+for p in $PASSES; do case $p in
+base)    switch sw-base; step sw-base; nll sw-base ;;
+nsys)    nsys_pass ;;
+gsk1)    switch sw-gsk1 TF_EXL3_GATEUP_SK=1; step sw-gsk1; nll sw-gsk1; one sw-gsk1 ;;
+gsk2)    switch sw-gsk2 TF_EXL3_GATEUP_SK=2; step sw-gsk2; nll sw-gsk2; one sw-gsk2 ;;
+gsk4)    switch sw-gsk4 TF_EXL3_GATEUP_SK=4; step sw-gsk4; nll sw-gsk4; one sw-gsk4 ;;
+gbm0)    switch sw-gbm0 TF_EXL3_GROUP_BM=0; step sw-gbm0; nll sw-gbm0; one sw-gbm0 ;;
+kwide0)  switch sw-kwide0 TF_GLM_KDA_DECODE_WIDE=0; step sw-kwide0; nll sw-kwide0; one sw-kwide0 ;;
+hcfuse0) switch sw-hcfuse0 TF_GLM_HC_DEC_FUSE=0; step sw-hcfuse0; nll sw-hcfuse0; one sw-hcfuse0 ;;
+hcmma0)  switch sw-hcmma0 TF_GLM_HC_MMA=0; step sw-hcmma0; nll sw-hcmma0; one sw-hcmma0 ;;
+mla64_0) switch sw-mla64-0 TF_GLM_MLA64=0; step sw-mla64-0; nll sw-mla64-0; one sw-mla64-0 ;;
+l2pf1)   switch sw-l2pf1 TF_GLM_L2PF=1; step sw-l2pf1; nll sw-l2pf1; one sw-l2pf1 ;;
+kpad1)   switch sw-kpad1 TF_GLM_KDA_PAD=1; step sw-kpad1; nll sw-kpad1; one sw-kpad1 ;;
+esac; alive; done
+echo "== summary (plain step, ms)"
+for d in results/sw-*/bench.json; do python3 -c '
+import json, sys
+j = json.load(open(sys.argv[1])); s = j.get("step") or {}; a = ((j.get("standard") or {}).get("groups") or {}).get("all") or {}
+print("%-22s %6s %6s" % (sys.argv[1].split("/")[1], s.get("ms_per_round"), a.get("ms_per_round")))' "$d"; done
+echo DONE

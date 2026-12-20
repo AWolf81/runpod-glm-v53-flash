@@ -40,4 +40,7 @@
   (a port of Mia's old RTX patch 0034). Plain step 9.44 -> 8.68 ms, bits identical; MTP 229.8 tok/s on the
   standard prompts. `TF_GLM_P2P_GATHER=0` restores NCCL. NCCL small-message settings measured (8.97 ms without
   P2P, no gain with it), not made defaults.
+- `docs/step-plan.md`: the plan from 8.68 ms a step to 7 ms or below. Phase 0 prepared: `NSYS=1` in the entrypoint
+  (ranks under Nsight Systems, off by default) and `scripts/exp_sweep.sh` (per-kernel profile and a sweep of the
+  decode switches tuned on GB10).
 

@@ -60,6 +60,9 @@ MAX_TOKENS="${MAX_TOKENS:-32768}"
 CLEAR_THINKING="${CLEAR_THINKING:-1}"
 CE_EXCHANGE="${CE_EXCHANGE:-1}"
 SERVE_EXTRA_ARGS="${SERVE_EXTRA_ARGS:-}"
+# NSYS=1 (profiling only): installs Nsight Systems and starts each rank under `nsys launch --session-new=tf-r<rank>`,
+# collecting nothing until `nsys start --session=tf-r<rank>` (scripts/exp_sweep.sh). Off by default.
+NSYS="${NSYS:-0}"
 SERVED_NAME="${SERVED_NAME:-GLM-5.3-Flash}"
 PORT="${PORT:-8000}"                        # Mia: 8020
 NCCL_PORT="${NCCL_PORT:-29583}"
@@ -316,14 +319,21 @@ build_serve_args() {   # build_serve_args <context>
 # Mia's runner.sh: rank r opens GPU r as its CUDA device 0; the other GPU is listed after it for
 # NCCL peer-to-peer and CUDA IPC. Rank 1 starts first and retries its link to rank 0 for 300 s.
 declare -a PIDS=()
+nsys_prefix() {   # nsys_prefix <rank>: the words that start a rank under nsys (NSYS=1), else nothing
+    [[ "${NSYS}" == 1 ]] || return 0
+    printf '%s\n' nsys launch "--session-new=tf-r$1" --trace=cuda,nvtx --sample=none --cpuctxsw=none --cuda-graph-trace=node
+}
 start_ranks() {   # start_ranks <run log dir>
     local dir="$1"
+    local -a pre0 pre1
+    mapfile -t pre0 < <(nsys_prefix 0)
+    mapfile -t pre1 < <(nsys_prefix 1)
     PIDS=()
     env CUDA_VISIBLE_DEVICES=1,0 TF_CUDA_DEVICE=0 TF_GLM_RANK=1 TF_GLM_WORLD=2 \
-        "${TF_BIN}" serve "${MODEL_VIEW}" "${SERVE_ARGS[@]}" > "${dir}/rank1.log" 2>&1 &
+        "${pre1[@]}" "${TF_BIN}" serve "${MODEL_VIEW}" "${SERVE_ARGS[@]}" > "${dir}/rank1.log" 2>&1 &
     PIDS[1]=$!
     env CUDA_VISIBLE_DEVICES=0,1 TF_CUDA_DEVICE=0 TF_GLM_RANK=0 TF_GLM_WORLD=2 \
-        "${TF_BIN}" serve "${MODEL_VIEW}" "${SERVE_ARGS[@]}" > >(tee -a "${dir}/rank0.log") 2>&1 &
+        "${pre0[@]}" "${TF_BIN}" serve "${MODEL_VIEW}" "${SERVE_ARGS[@]}" > >(tee -a "${dir}/rank0.log") 2>&1 &
     PIDS[0]=$!
 }
 alive() { local p; for p in "${PIDS[@]}"; do kill -0 "${p}" 2>/dev/null && return 0; done; return 1; }
@@ -353,6 +363,18 @@ wait_ready() {
         sleep 5
     done
 }
+
+# --- NSYS=1: Nsight Systems for a profiling run (NVIDIA's CUDA apt repository, which the CUDA base image carries) ---
+if [[ "${NSYS}" == 1 ]] && ! command -v nsys >/dev/null; then
+    log "NSYS=1: installing Nsight Systems"
+    apt-get update -qq >/dev/null 2>&1 || true
+    pkg="$(apt-cache search --names-only '^nsight-systems-[0-9]' 2>/dev/null | awk '{print $1}' | sort -V | tail -1)"
+    [[ -n "${pkg}" ]] && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${pkg}" >/dev/null 2>&1 || true
+    command -v nsys >/dev/null || for b in /opt/nvidia/nsight-systems/*/bin/nsys /usr/local/cuda/bin/nsys; do
+        [[ -x "${b}" ]] && ln -sf "${b}" /usr/local/bin/nsys && break; done
+    command -v nsys >/dev/null || die "NSYS=1 but Nsight Systems could not be installed (${pkg:-no package found})"
+    log "NSYS=1: $(nsys --version 2>&1 | head -1); ranks start under nsys launch, sessions tf-r0 and tf-r1"
+fi
 
 # --- context window (Mia's CONTEXT=auto) ---
 # The first start tries CONTEXT_MAX; when the engine refuses it with its memory figures, start
