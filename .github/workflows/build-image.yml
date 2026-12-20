@@ -23,6 +23,7 @@ on:
       - docker-bake.hcl
       - entrypoint.sh
       - pins.env
+      - patches/**
       - .github/workflows/build-image.yml
     tags: ["v*"]
 
