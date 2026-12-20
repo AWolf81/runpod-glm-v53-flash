@@ -1,10 +1,11 @@
 # GLM-5.3-Flash on a RunPod Pod (TensorFold, 2× RTX PRO 6000)
 
 > [!WARNING]
-> **Work in progress.** Image `61ef814d790a-013bb364d4cd-g2bee9bf` serves on a 2× RTX PRO 6000 pod and
-> passed the tests below (2026-12-15); on that image set `CONTEXT=524288`, because its default
-> `CONTEXT=auto` restarts in a loop on RunPod's cards. Later images default to 524288 and fix the
-> `auto` sizing (not yet tested on a pod). See [PRD.md](PRD.md) for the plan.
+> **Work in progress.** The template runs image `61ef814d790a-6fad826147c8-g7b6d063-p1210`: Mia's 1210 engine
+> stack plus our patches 0097 (prompt crash fix) and 0098 (one-host P2P gather), `HEAD=q8`, MTP. Its engine was
+> measured on pods on 2026-12-20 (results below); this exact tag only differs from the tested
+> `…-g880d5fc-p1210` in docs and the build trigger. The first image, `…-013bb364d4cd-g2bee9bf`, needs
+> `CONTEXT=524288` (its `CONTEXT=auto` restarts in a loop); `auto` is fixed and tested since 2026-12-19. See [PRD.md](PRD.md) for the plan.
 
 Runs [Mia's AI Lab recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold)
 for GLM-5.3-Flash (TensorFold engine, EXL3 4bpw, TP=2) on a rented 2× RTX PRO 6000 pod and serves
