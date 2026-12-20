@@ -1,0 +1,70 @@
+{
+ "label": "x-mcg-fp8on",
+ "needle60k": {
+  "target_tokens": 60000,
+  "prompt_tokens": 61318,
+  "ttft_s": 7.14,
+  "server_ttft_s": 6.44,
+  "server_prompt_tok_s": 9521.4,
+  "output_tokens": 86,
+  "server_decode_tok_s": 255.2,
+  "end_to_end_s": 7.47,
+  "correct": "3/3",
+  "expected": {
+   "calibration_checksum": "CAL-269E0D37",
+   "thermal_interlock_token": "TIL-682554-Q",
+   "verification_signoff_key": "VSK-30892f902b"
+  },
+  "got": {
+   "calibration_checksum": "CAL-269E0D37",
+   "thermal_interlock_token": "TIL-682554-Q",
+   "verification_signoff_key": "VSK-30892f902b"
+  },
+  "axel": {
+   "prompt_tokens": 127993,
+   "ttft_s": 196.9,
+   "correct": "3/3"
+  },
+  "date": "2026-12-20T17:36:37Z"
+ },
+ "needle128k": {
+  "target_tokens": 128000,
+  "prompt_tokens": 132978,
+  "ttft_s": 15.51,
+  "server_ttft_s": 14.546,
+  "server_prompt_tok_s": 9141.9,
+  "output_tokens": 59,
+  "server_decode_tok_s": 237.8,
+  "end_to_end_s": 15.74,
+  "correct": "3/3",
+  "expected": {
+   "calibration_checksum": "CAL-269E0D37",
+   "thermal_interlock_token": "TIL-682554-Q",
+   "verification_signoff_key": "VSK-30892f902b"
+  },
+  "got": {
+   "calibration_checksum": "CAL-269E0D37",
+   "thermal_interlock_token": "TIL-682554-Q",
+   "verification_signoff_key": "VSK-30892f902b"
+  },
+  "axel": {
+   "prompt_tokens": 127993,
+   "ttft_s": 196.9,
+   "correct": "3/3"
+  },
+  "date": "2026-12-20T17:36:55Z"
+ },
+ "tools": {
+  "ok": true,
+  "finish": "tool_calls",
+  "name": "get_weather",
+  "arguments": {
+   "city": "Vienna",
+   "unit": "celsius"
+  },
+  "content": "",
+  "ttft_s": 0.79,
+  "date": "2026-12-20T17:36:58Z",
+  "wall_s": 2.5
+ }
+}

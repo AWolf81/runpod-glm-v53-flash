@@ -1,0 +1,64 @@
+IMAGE_TAG=61ef814d790a-c62c185a28ea-gace6ad5-p1210
+RECIPE_COMMIT=61ef814d790a22f942bd030e36f8c38e72fa90b0
+TF_REF=81de26f649677aa72ae0034d4af6e010cd947038
+PATCHES_HASH=c62c185a28ea
+warning: prompt cache: kept nothing at 59392 tokens: 650 MiB passes the 539 MiB budget; TF_KV_SHARE=n keeps a prompt's rows as the pool's pages instead of copying them
+info: kv pool idle: promised 0, free 1070 + store 0 == total 1070
+[tensorfold] ended chatcmpl-9064401940d3c3022331a3e7fd553276 reason=error (BadChunk) prompt=59521 tokens=0 after=5.72s
+error: rank 0: rank 1 stopped (BadChunk); this rank stops too
+[entrypoint] 2026-12-20T16:59:21Z settings: DRAFTER=mtp PARALLEL=4 CONTEXT=auto KV=fp8 KV_PAGES=on DENSE=q8 HEAD=bf16 THINKING=0 REASONING_EFFORT=high VISION=1 PORT=8000
+[entrypoint] 2026-12-20T16:59:21Z WARNING: cannot raise the memlock limit (now 8192); pinned host memory may be smaller
+[entrypoint] 2026-12-20T16:59:22Z context: 545792 (kept from an earlier start with these settings and GPUs; delete /workspace/.state/context-fit.tsv to try 1048576 again)
+[entrypoint] 2026-12-20T16:59:22Z attempt 1: /usr/local/bin/tensorfold-native serve /workspace/.state/model-view --name GLM-5.3-Flash --host 0.0.0.0 --port 8000 --context 545792 --parallel 4 --max-tokens 32768 --kv-cache fp8 --no-update-check --no-thinking --reasoning-effort high --vision --vision-max-images 100 --chat-template /workspace/.state/chat_template.jinja
+info: rank 0: liveness lines from 1 ranks on port 29584
+info: glm kv selection: pool pages; TF_KV_PAGES=on (env); rank 0 of 2; cache fp8
+info: glm: TP=2 paired prompt passes of up to 2x4096 rows (2048 while another stream decodes)
+info: glm: quant path: mcg (dense: mm8)
+warning: libtfvideo.so is required for video inputs (--vision); build the optional zig build video -Dffmpeg=PREFIX runtime against FFmpeg 9.0.2 and place it in lib beside the server; see packaging/RUNTIME.md
+warning: GLM-5.3-Flash on CUDA: no video library loads, so no request fills the 128 MiB each stream's plan sets aside for --vision-video-tokens 16384's rows; --vision-video-tokens 64 on every rank sets aside 512 KiB
+warning: RoCE all-gather: VerbsUnavailable (); NCCL carries every gather
+[tensorfold] serving GLM-5.3-Flash at http://0.0.0.0:8000/v1 (sampling: temperature 1.0, top_p 0.95; drafts: MTP + copies; context: 545792; loaded in 278.3s)
+[entrypoint] 2026-12-20T17:04:03Z GLM-5.3-Flash is LIVE on port 8000 (context 545792, mtp drafts)
+[entrypoint] 2026-12-20T17:04:03Z KV pool: 1070 pages = 547840 tokens shared by 4 streams
+info: kv pool idle: promised 0, free 1070 + store 0 == total 1070
+[entrypoint] 2026-12-20T17:25:39Z settings: DRAFTER=mtp PARALLEL=4 CONTEXT=auto KV=fp8 KV_PAGES=on DENSE=q8 HEAD=bf16 THINKING=0 REASONING_EFFORT=high VISION=1 PORT=8000
+[entrypoint] 2026-12-20T17:25:39Z WARNING: cannot raise the memlock limit (now 8192); pinned host memory may be smaller
+[entrypoint] 2026-12-20T17:25:40Z context: trying 1048576, then the largest window the engine's memory refusal allows
+[entrypoint] 2026-12-20T17:25:40Z attempt 1: /usr/local/bin/tensorfold-native serve /workspace/.state/model-view --name GLM-5.3-Flash --host 0.0.0.0 --port 8000 --context 1048576 --parallel 4 --max-tokens 32768 --kv-cache fp8 --no-update-check --no-thinking --reasoning-effort high --vision --vision-max-images 100 --chat-template /workspace/.state/chat_template.jinja
+info: rank 0: liveness lines from 1 ranks on port 29584
+info: glm kv selection: pool pages; TF_KV_PAGES=on (env); rank 0 of 2; cache fp8
+info: glm: TP=2 paired prompt passes of up to 2x4096 rows (2048 while another stream decodes)
+info: glm: quant path: mcg (dense: mm8)
+warning: libtfvideo.so is required for video inputs (--vision); build the optional zig build video -Dffmpeg=PREFIX runtime against FFmpeg 9.0.2 and place it in lib beside the server; see packaging/RUNTIME.md
+warning: GLM-5.3-Flash on CUDA: no video library loads, so no request fills the 128 MiB each stream's plan sets aside for --vision-video-tokens 16384's rows; --vision-video-tokens 64 on every rank sets aside 512 KiB
+warning: RoCE all-gather: VerbsUnavailable (); NCCL carries every gather
+info: glm: TP=2 paired prompt passes of up to 2x4096 rows (2048 while another stream decodes)
+info: glm: quant path: mcg (dense: mm8)
+warning: libtfvideo.so is required for video inputs (--vision); build the optional zig build video -Dffmpeg=PREFIX runtime against FFmpeg 9.0.2 and place it in lib beside the server; see packaging/RUNTIME.md
+warning: GLM-5.3-Flash on CUDA: no video library loads, so no request fills the 128 MiB each stream's plan sets aside for --vision-video-tokens 16384's rows; --vision-video-tokens 64 on every rank sets aside 512 KiB
+warning: RoCE all-gather: VerbsUnavailable (); NCCL carries every gather
+warning: RoCE all-gather: VerbsUnavailable (); NCCL carries every gather
+[entrypoint] 2026-12-20T17:30:16Z WARNING: memory holds less than a 1048576-token window at --parallel 4; starting again with --context 545792
+[entrypoint] 2026-12-20T17:30:16Z attempt 2: /usr/local/bin/tensorfold-native serve /workspace/.state/model-view --name GLM-5.3-Flash --host 0.0.0.0 --port 8000 --context 545792 --parallel 4 --max-tokens 32768 --kv-cache fp8 --no-update-check --no-thinking --reasoning-effort high --vision --vision-max-images 100 --chat-template /workspace/.state/chat_template.jinja
+info: rank 0: liveness lines from 1 ranks on port 29584
+info: glm kv selection: pool pages; TF_KV_PAGES=on (env); rank 0 of 2; cache fp8
+info: glm: TP=2 paired prompt passes of up to 2x4096 rows (2048 while another stream decodes)
+info: glm: quant path: mcg (dense: mm8)
+warning: libtfvideo.so is required for video inputs (--vision); build the optional zig build video -Dffmpeg=PREFIX runtime against FFmpeg 9.0.2 and place it in lib beside the server; see packaging/RUNTIME.md
+warning: GLM-5.3-Flash on CUDA: no video library loads, so no request fills the 128 MiB each stream's plan sets aside for --vision-video-tokens 16384's rows; --vision-video-tokens 64 on every rank sets aside 512 KiB
+warning: RoCE all-gather: VerbsUnavailable (); NCCL carries every gather
+info: kv pool idle: promised 0, free 1070 + store 0 == total 1070
+[tensorfold] serving GLM-5.3-Flash at http://0.0.0.0:8000/v1 (sampling: temperature 1.0, top_p 0.95; drafts: MTP + copies; context: 545792; loaded in 264.6s)
+[entrypoint] 2026-12-20T17:34:41Z GLM-5.3-Flash is LIVE on port 8000 (context 545792, mtp drafts)
+[entrypoint] 2026-12-20T17:34:41Z KV pool: 1070 pages = 547840 tokens shared by 4 streams
+info: kv pool idle: promised 0, free 1070 + store 0 == total 1070
+info: rank 0: liveness lines from 1 ranks on port 29584
+info: glm kv selection: pool pages; TF_KV_PAGES=on (env); rank 0 of 2; cache fp8
+info: glm: TP=2 paired prompt passes of up to 2x4096 rows (2048 while another stream decodes)
+info: glm: quant path: mcg (dense: mm8)
+warning: libtfvideo.so is required for video inputs (--vision); build the optional zig build video -Dffmpeg=PREFIX runtime against FFmpeg 9.0.2 and place it in lib beside the server; see packaging/RUNTIME.md
+warning: GLM-5.3-Flash on CUDA: no video library loads, so no request fills the 128 MiB each stream's plan sets aside for --vision-video-tokens 16384's rows; --vision-video-tokens 64 on every rank sets aside 512 KiB
+warning: RoCE all-gather: VerbsUnavailable (); NCCL carries every gather
+info: kv pool idle: promised 0, free 1070 + store 0 == total 1070
+[tensorfold] serving GLM-5.3-Flash at http://0.0.0.0:8000/v1 (sampling: temperature 1.0, top_p 0.95; drafts: MTP + copies; context: 545792; loaded in 264.6s)
+info: kv pool idle: promised 0, free 1070 + store 0 == total 1070

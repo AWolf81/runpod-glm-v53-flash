@@ -1,0 +1,60 @@
+{
+ "label": "pf-base-1",
+ "prefill": [
+  {
+   "target": 4096,
+   "prompt_tokens": 3740,
+   "ttft_s": 0.732,
+   "client_ttft_s": 1.06,
+   "tok_s": 5109.3
+  },
+  {
+   "target": 16384,
+   "prompt_tokens": 14911,
+   "ttft_s": 2.596,
+   "client_ttft_s": 3.08,
+   "tok_s": 5743.8
+  },
+  {
+   "target": 65536,
+   "prompt_tokens": 59595,
+   "ttft_s": 9.723,
+   "client_ttft_s": 10.92,
+   "tok_s": 6129.3
+  },
+  {
+   "target": 131072,
+   "prompt_tokens": 119173,
+   "ttft_s": 19.164,
+   "client_ttft_s": 20.7,
+   "tok_s": 6218.6
+  }
+ ],
+ "prefill_fit": {
+  "fixed_ms": 108,
+  "marginal_tok_s": 5993,
+  "points": 2
+ },
+ "date": "2026-12-19T22:32:37Z",
+ "mia": {
+  "prefill_tok_s": {
+   "4K": 5943.1,
+   "64K": 5961.5,
+   "256K": 5503.1
+  },
+  "decode_total_tok_s": {
+   "1": 245.5,
+   "2": 336.6,
+   "3": 385.5,
+   "4": 436.6
+  },
+  "prefill_fit_upto_40k": {
+   "fixed_ms": 102,
+   "marginal_tok_s": 6086
+  },
+  "plain_step_ms": 7.05,
+  "prose_tok_s": 185,
+  "code_tok_s": 302,
+  "note": "Mia: 400 W cap, DFlash2 drafter (her default); step, prose and code tok/s from her docs/handoff.md (91 patches, older engine)"
+ }
+}

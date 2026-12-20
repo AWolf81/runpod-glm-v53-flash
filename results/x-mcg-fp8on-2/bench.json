@@ -1,0 +1,67 @@
+{
+ "label": "x-mcg-fp8on-2",
+ "prefill": [
+  {
+   "target": 4096,
+   "prompt_tokens": 3741,
+   "ttft_s": 0.568,
+   "client_ttft_s": 1.06,
+   "tok_s": 6586.3
+  },
+  {
+   "target": 16384,
+   "prompt_tokens": 14911,
+   "ttft_s": 1.669,
+   "client_ttft_s": 2.8,
+   "tok_s": 8934.1
+  },
+  {
+   "target": 65536,
+   "prompt_tokens": 59596,
+   "ttft_s": 6.096,
+   "client_ttft_s": 7.51,
+   "tok_s": 9776.2
+  },
+  {
+   "target": 131072,
+   "prompt_tokens": 119173,
+   "ttft_s": 12.707,
+   "client_ttft_s": 14.31,
+   "tok_s": 9378.5
+  },
+  {
+   "target": 65455,
+   "prompt_tokens": 59521,
+   "ttft_s": 6.098,
+   "client_ttft_s": 7.62,
+   "tok_s": 9760.7
+  }
+ ],
+ "prefill_fit": {
+  "fixed_ms": 199,
+  "marginal_tok_s": 10145,
+  "points": 2
+ },
+ "date": "2026-12-20T17:36:25Z",
+ "mia": {
+  "prefill_tok_s": {
+   "4K": 5943.1,
+   "64K": 5961.5,
+   "256K": 5503.1
+  },
+  "decode_total_tok_s": {
+   "1": 245.5,
+   "2": 336.6,
+   "3": 385.5,
+   "4": 436.6
+  },
+  "prefill_fit_upto_40k": {
+   "fixed_ms": 102,
+   "marginal_tok_s": 6086
+  },
+  "plain_step_ms": 7.05,
+  "prose_tok_s": 185,
+  "code_tok_s": 302,
+  "note": "Mia: 400 W cap, DFlash2 drafter (her default); step, prose and code tok/s from her docs/handoff.md (91 patches, older engine)"
+ }
+}

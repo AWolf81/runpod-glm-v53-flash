@@ -26,3 +26,10 @@
   filled in. `scripts/set_topk.sh 6` makes the engine fail to load (restart loop); marked as not
   working. Noted: `runpodctl pod update --env` merges variables and restarts the pod (~6 min, new
   SSH port).
+- Prefill settings A/B (`scripts/prefill_tune.sh`, 2026-12-19): only `TF_GLM_OVERLAP_PIECES=1` gains
+  (+3 % from 16K up); `TF_GLM_CHUNK_SOLO=4096` -11 %. `CONTEXT=auto` fix verified on a pod.
+- Experiment (branch `exp/p1210-prefill`, `scripts/exp_p1210.sh`, 2026-12-20): Mia's 1210 engine stack on our
+  checkpoint, prefill +24 % (4K) to +59 % (64K) with FP8 prompt kernels, plain step 9.81 ms (from 10.96);
+  needles and tool calls pass. Patch 0097 fixes a `BadChunk` crash in that stack on TP=2 prompts with a
+  2,049-2,303-token tail.
+

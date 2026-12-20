@@ -1,0 +1,9 @@
+info: glm kv selection: pool pages; TF_KV_PAGES=on (env); rank 0 of 2; cache fp8
+info: glm: a prompt chunk's exchanges in 1 row pieces
+info: glm: windows (kept): 10.05 ms at 1 row, 14.28 at 4, 38.37 at 32, a draft 0.47 ms; experts classic
+[tensorfold] CUDA sm_120 device 0 (NVIDIA RTX PRO 6000 Blackwell Server Edition): model 83.15 GiB; 4 streams at once, the engine's own and 3 more taking 974 pages of 512 rows (3.23 GiB) as they need them (enough for 1 at a 496640-token window), 391 MiB fixed each, of 6.1 GiB left after a 4.0 GiB reserve; prompts in passes of up to 2048 rows, a 1.8 GiB prompt cache; own glue kernels
+[tensorfold] profile: stable; registered overrides: TF_KV_PAGES=on (identical, env)
+[tensorfold] serving GLM-5.3-Flash at http://0.0.0.0:8000/v1 (sampling: temperature 1.0, top_p 0.95; drafts: MTP + copies; context: 496640; loaded in 397.0s)
+info: prompt cache: 11 tokens, resumed at 0, kept 0; 0 states, 0 MiB and 1806 MiB spare of 1806 MiB (hits 0, misses 1, evicted 0, refused 0, failed 0, trimmed 0)
+info: kv pool idle: promised 0, free 974 + store 0 == total 974
+823aaf58b50afd1d	496640	2026-12-19T23:03:29Z

@@ -247,11 +247,115 @@ Lessons for the next run:
 
 Open for a next run:
 
-- The new image (`CONTEXT=auto` fix, built 2026-12-16) is not tested on a pod yet.
+- ~~The new image's `CONTEXT=auto` fix~~: tested 2026-12-19 (1M refused, retried at 662,528, LIVE).
 - `DENSE=q6` / `q4` step time (Mia: q4 -1.06 ms) with a quality check; `HEAD=q8` with DFlash2.
 - `TF_GLM_PROF=1` on a 4K prefill, for the 9 % prefill rate.
 - Which of Mia's later engine changes give the 3.9 ms (her `docs/glm.md` list: CUDA graphs, expert-kernel
   re-tile, cost-model reseed) and whether they can be ported onto TensorFold 1.3.0.
+
+### Prefill tuning (plan; results below)
+
+[runpod-deepseek-v41-flash](https://github.com/AWolf81/runpod-deepseek-v41-flash#prompt-processing-prefill-since-v021)
+made prompts 2.4× faster with pinned RAM and a larger `-ub`. Neither applies here: llama.cpp there copied the
+experts it keeps in system RAM to the GPU for every ubatch, while TensorFold keeps the whole model on the two GPUs.
+We are already at 6,100-6,200 tok/s from 32K up (above Mia's table). What TensorFold 1.3.0 (our pin `81de26f`)
+offers instead, all as pod variables (every `TF_*` reaches both ranks; restart to apply):
+
+| Setting | What it does | Expected | Cost |
+|---|---|---|---|
+| `TF_GLM_CHUNK_SOLO=4096` | A prompt pass takes 4,096 rows instead of 2,048 while no other stream decodes, so each routed expert is read half as often. The closest thing to llama.cpp's `-ub`. Replaces the paired steps (`TF_GLM_PROMPT_PAIR`, on by default) | TensorFold's table, TP=2, XSFP4 weights: first token 6-7 % sooner at 8K-128K. With NVFP4 on two GB10s it was 12-14 % *slower*, so our EXL3 weights need their own test | 1.92 GiB more a GPU for the whole run, taken from the KV pool and prompt cache (RunPod's cards leave about 6 GiB): `CONTEXT=524288` may no longer fit. A short request arriving during a long prompt waits about 1.2 s longer for its first token. Warm turns and decode unchanged |
+| `TF_GLM_OVERLAP_PIECES=1` / `2` (default 3) | How many row pieces a chunk's exchanges between the GPUs are cut into | Mia's [OPUS-v2 §5.3 P1](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold/blob/main/docs/OPUS-v2.md): +1.5-4 % (the default was chosen before pairing hid the exchanges) | none; same answers |
+| `TF_GLM_INDEX_CUDA=scores` | Indexer scores on the GPU kernels only | Mia P5: part of +0.5-1.5 % | none |
+| `TF_GLM_REQUEST_STARTS=1` | For chats and agents: cuts prompt passes at message starts, so the next turn resumes at the end of the previous history instead of the last 2,048-row point (Mia: about 16 % of each re-prefilled turn is that tail) | shorter warm-turn first token; does nothing for a cold prompt | not with `TF_KV_SHARE` or `LEARN_GIB`; needs a multi-turn test `bench.py` does not have yet |
+
+Not worth a run here: power caps (Mia's largest lever, +4.7 %, is lifting GPU0's cap from 400 W; ours are uncapped at
+600 W), `PREFILL_SHARE` (only splits time between a long prompt and other streams' decode, no faster alone),
+`W8A8=1` (+4-6 %, but failed Mia's quality gate) and the remaining items in her §5.3, which are engine changes.
+
+Run, one pod, about an hour (~$6): for each row, `runpodctl pod update <id> --env` with **every** key of the table
+(it merges: `TF_GLM_CHUNK_SOLO=2048`, `TF_GLM_OVERLAP_PIECES=3` and `TF_GLM_INDEX_CUDA=1` are the defaults), wait for
+LIVE, note rank 0's KV pool and prompt cache line, then
+
+```bash
+scripts/bench.py --label pf-<setting> --prefill 4096 16384 65536 131072 --streams
+```
+
+1. baseline; 2. `TF_GLM_CHUNK_SOLO=4096` (with `CONTEXT=auto` if 524288 no longer fits); 3. `TF_GLM_OVERLAP_PIECES=2`;
+4. `=1`; 5. the best of these with `TF_GLM_INDEX_CUDA=scores`. Keep a setting only if it gains on two fresh starts.
+
+#### What Mia did on the DGX Spark (checked 2026-12-19)
+
+Two GB10s at TP=2, same TensorFold commit as ours (`81de26f6`):
+
+| Recipe | Weights | Prefill 4K / 32K / 256K | How |
+|---|---|---|---|
+| [GLM-5.3-Flash-DGX-Sparks-1104](https://github.com/MiaAI-Lab/GLM-5.3-Flash-DGX-Sparks-1104) | EXL3 4bpw (`mcg`, ours) | 1,601 / 1,801 / 1,708 tok/s | `ABSORB_MMA=1` +8 % and 4,096-row chunks +7 %, both same answers; `W8A8` +10.5 % rejected (one of ten answers wrong). Both are built into TensorFold 1.3.0 now (chunk pairing is on by default; `TF_GLM_ABSORB_MMA` and `TF_GLM_W8A8` are no longer read, so our entrypoint's exports do nothing) |
+| [GLM-5.3-Flash-1210-DGX-Spark](https://github.com/MiaAI-Lab/GLM-5.3-Flash-1210-DGX-Spark) | EXL3 **2.5bpw `mul1`** (new codebook) | **2,900 / 3,008 / 2,803 tok/s** (+64-81 %) | 96 engine patches instead of 16: prompt kernels on **FP8 tensor cores** (`QMMA.16832`) for the routed experts' gate/up and down, the dense linears (`pfdense`) and MLA attention, larger tiles, zero-copy BF16 partials, solo 4,096-row passes, a KDA prefill rework, GB10 cost tables |
+
+The 1210 jump is an engine rebuild with a new checkpoint, not settings:
+- It needs the `mul1` weights. For 4 bits that is [Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw](https://huggingface.co/Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw)
+  (MIT, ~150 GiB); most of the FP8 kernels are written for the 2.5-bit experts, and Mia publishes no TP=2 4bpw
+  prefill figure. Part of the +64 % is the smaller weights.
+- The FP8 kernels round the activations to E4M3. That is a numeric change of the kind `W8A8` was rejected for, so it
+  needs a quality check (NLL, needles, tool calls) before use.
+- The kernels compile for any card from `sm_89` up, so RTX PRO 6000 (`sm_120`) builds them, but their tiles and the
+  DFlash2 cost tables are tuned for GB10 (48 SMs against our 188), and the TP=2 path was written for two boxes over
+  RoCE. Its first releases broke tool calls and deadlocked on 127-row pieces (fixed in 0094-0096).
+- Where it would help: Mia's [OPUS-v2 §5.2](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold/blob/main/docs/OPUS-v2.md)
+  puts about 75 % of a prompt chunk on RTX PRO 6000 in exactly these kernels (expert dequant 36 %, W8A16 linears 28 %,
+  attention 11 %).
+
+As an experiment: a second image built from the 1210 patch stack with `SM=120`, serving the v2-4bpw weights, tested
+with `bench.py --prefill`, the needle and tool tests and an NLL comparison against today's image. Only after the
+settings run above, and only if a quality check is part of it.
+
+#### Results: settings A/B (2026-12-19)
+
+[scripts/prefill_tune.sh](scripts/prefill_tune.sh), stock image, `mcg` checkpoint, two fresh starts a setting, the
+mean of both (tok/s, engine figures; raw: `results/pf-*`):
+
+| Setting | 4K | 16K | 64K | 128K |
+|---|---:|---:|---:|---:|
+| baseline (engine defaults) | 5,222 | 5,868 | 6,170 | 6,216 |
+| `TF_GLM_OVERLAP_PIECES=1` | 5,136 (-1.6 %) | 6,038 (+2.9 %) | 6,371 (+3.3 %) | 6,405 (+3.0 %) |
+| `TF_GLM_OVERLAP_PIECES=2` | 4,901 (-6.1 %) | 5,911 (+0.7 %) | 6,287 (+1.9 %) | 6,360 (+2.3 %) |
+| `TF_GLM_INDEX_CUDA=scores` | 5,233 (+0.2 %) | 5,878 (+0.2 %) | 6,155 (-0.2 %) | 6,168 (-0.8 %) |
+| `TF_GLM_CHUNK_SOLO=4096` | 5,136 (-1.6 %) | 5,361 (-8.6 %) | 5,502 (-10.8 %) | 5,542 (-10.8 %) |
+
+Only `TF_GLM_OVERLAP_PIECES=1` gains, about 3 % from 16K up (not made the default yet). 4,096-row solo passes are
+about 11 % slower on our EXL3 weights and shrink the window to 496K. Settings alone are worth a few per cent.
+
+#### Results: Mia's 1210 engine on our checkpoint (2026-12-20)
+
+Experimental image `61ef814d790a-c62c185a28ea-gace6ad5-p1210`, built from branch
+[`exp/p1210-prefill`](https://github.com/AWolf81/runpod-glm-v53-flash/tree/exp/p1210-prefill): Mia's 96-patch 1210
+Spark stack with `SM=120`, plus our patch 0097. Same `mcg` 4bpw checkpoint as the main image (the v2-4bpw `mul1`
+weights are not tried yet). [scripts/exp_p1210.sh](scripts/exp_p1210.sh), MTP drafter; raw: `results/x-*`.
+
+| Prefill, tok/s | 4K | 16K | 64K | 128K |
+|---|---:|---:|---:|---:|
+| Main image (baseline above) | 5,222 | 5,868 | 6,170 | 6,216 |
+| 1210, FP8 prompt kernels off (1 start) | 5,899 (+13 %) | 8,359 (+42 %) | 7,995 (+30 %) | 8,574 (+38 %) |
+| 1210, FP8 prompt kernels on (mean of 2 starts) | 6,479 (+24 %) | 8,874 (+51 %) | 9,787 (+59 %) | 9,594 (+54 %) |
+
+| Decode, standard prompts | ms a round | tok/s |
+|---|---:|---:|
+| Plain step (`DRAFTER=none`), main image | 10.96 | 91.3 |
+| Plain step, 1210 FP8 on | **9.81** (-1.15) | 101.9 |
+| MTP, 1210 FP8 on, all 56 prompts | 15.25 | 213.2 (HumanEval 444.6) |
+
+Checks on 1210 with FP8 on: needle at 60K and 128K 3/3 each, tool calls pass. Not done yet: an NLL comparison
+against the main image and the second FP8-off start.
+
+**A crash in Mia's 1210 stack, fixed here:** at TP=2 both ranks stop with `BadChunk` when a prompt ends with a
+2,049-2,303-token tail after the paired 8,192-row steps and the prompt cache puts no mark at its end (long
+prompts whose state is over the cache budget), e.g. a 59,521-token prompt. Reproduced, and fixed by our patch 0097
+(rank 0 takes no solo step with 4,096 rows or fewer left while pairs are on); the 59.5K case now passes. Not yet
+reported to Mia.
+
+What it shows: the 1210 engine work is the big lever, not settings: +24 % at 4K to +59 % at 64K, and 1.15 ms off
+the plain step even without the FP8 kernels' decode paths. Next: the NLL quality check, then the `mul1` v2-4bpw
+checkpoint (deletes the volume's model, ~150 GiB download), then decide whether 1210 becomes the main image.
 
 ### Pelicans
 
