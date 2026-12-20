@@ -32,4 +32,8 @@
   checkpoint, prefill +24 % (4K) to +59 % (64K) with FP8 prompt kernels, plain step 9.81 ms (from 10.96);
   needles and tool calls pass. Patch 0097 fixes a `BadChunk` crash in that stack on TP=2 prompts with a
   2,049-2,303-token tail.
+- The image builds the engine with Mia's 1210 patch stack plus our 0097 (merged from `exp/p1210-prefill`); tags
+  end in `-p1210`. `HEAD` defaults to `q8`. Step-time run (2026-12-20, `scripts/exp_step.sh`, `scripts/nll.py`):
+  plain step 10.94 -> 9.81 ms (9.61 with `HEAD=q8`), NLL unchanged; `DENSE=q4` +1 % NLL; DFlash2 = MTP on this
+  engine. `GLM_MODEL=v2-4bpw` (Mia's mul1 checkpoint) is wired up but not tested.
 

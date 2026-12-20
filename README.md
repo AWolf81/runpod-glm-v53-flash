@@ -30,6 +30,14 @@ Built by GitHub Actions (no GPU needed, about 40 GiB of disk) and pushed to
 that touch the image, on `v*` tags, and by hand (Actions → Build and push image → Run workflow,
 where `TOOLS=0` builds the smaller image).
 
+**Engine (from 2026-12-20):** the image builds TensorFold with the 96-patch stack of Mia's
+[1210 DGX Spark recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-1210-DGX-Spark) (`ENGINE_PATCHES_REPO` in
+[pins.env](pins.env); its 0001-0016 are the RTX recipe's 16, byte for byte) plus our fix
+[0097](patches/engine-extra/README.md), instead of the RTX recipe's 16 patches. Its tag ends in `-p1210`. Measured
+against the 16-patch engine: prefill +24 % (4K) to +59 % (64K), plain step 9.81 ms instead of 10.94, NLL unchanged
+(see [Step time (2026-12-20)](#step-time-2026-12-20)). Its FP8 prompt kernels are on by default; `TF_GLM_EXPERTS_FP8_TC=0`,
+`TF_GLM_PFDENSE_FP8_TC=0`, `TF_GLM_MLA_FP8_TC=0` and `TF_GLM_PFD_FP8_256=0` on the pod turn them off.
+
 Build args differ from Mia's `config.sh` in one place: `ZIG_CPU=x86_64_v3` instead of `native`,
 so the binaries do not use CPU instructions of the build runner that RunPod's hosts may lack.
 
@@ -72,7 +80,9 @@ docker buildx bake --load runpod
 | `FORCE_DOWNLOAD` | `0` | `1` downloads the weights again |
 | `SERVED_NAME` | `GLM-5.3-Flash` | model name in the API |
 | `VISION` | `1` | images through rank 0's vision tower (no video) |
-| `KV`, `KV_PAGES`, `DENSE`, `HEAD`, `MEMORY_RESERVE_GIB`, `MAX_TOKENS`, `PROMPT_CACHE_GIB`, `SERVE_EXTRA_ARGS` | Mia's defaults | same meaning as in her `scripts/config.sh` |
+| `HEAD` | `q8` | LM head bits (`bf16`, `q8`). q8: 0.2 ms a step less, NLL unchanged (Mia's RTX recipe: `bf16`) |
+| `GLM_MODEL` | empty | `v2-4bpw` serves Mia's `mul1` 4-bit checkpoint (pins.env) from its own folder instead; not tested yet |
+| `KV`, `KV_PAGES`, `DENSE`, `MEMORY_RESERVE_GIB`, `MAX_TOKENS`, `PROMPT_CACHE_GIB`, `SERVE_EXTRA_ARGS` | Mia's defaults | same meaning as in her `scripts/config.sh` |
 Any other `TF_*`, `TENSORFOLD_*` or `NCCL_*` variable reaches the ranks unchanged.
 
 How a boot works ([entrypoint.sh](entrypoint.sh), the in-container part of Mia's `start.sh`):
@@ -248,10 +258,10 @@ Lessons for the next run:
 Open for a next run:
 
 - ~~The new image's `CONTEXT=auto` fix~~: tested 2026-12-19 (1M refused, retried at 662,528, LIVE).
-- `DENSE=q6` / `q4` step time (Mia: q4 -1.06 ms) with a quality check; `HEAD=q8` with DFlash2.
-- `TF_GLM_PROF=1` on a 4K prefill, for the 9 % prefill rate.
-- Which of Mia's later engine changes give the 3.9 ms (her `docs/glm.md` list: CUDA graphs, expert-kernel
-  re-tile, cost-model reseed) and whether they can be ported onto TensorFold 1.3.0.
+- ~~`DENSE=q6` / `q4` step time with a quality check~~: done 2026-12-20, see [Step time](#step-time-2026-12-20).
+- ~~The 9 % prefill rate~~: the 1210 engine is 24-59 % faster than the 16-patch one, see Prefill tuning.
+- Where Mia's 7.05 ms comes from: her table is from 2026-11-01, an older TensorFold (`f350cd3e`) with 91-111
+  patches; see [Step time](#step-time-2026-12-20).
 
 ### Prefill tuning (plan; results below)
 
@@ -356,6 +366,40 @@ reported to Mia.
 What it shows: the 1210 engine work is the big lever, not settings: +24 % at 4K to +59 % at 64K, and 1.15 ms off
 the plain step even without the FP8 kernels' decode paths. Next: the NLL quality check, then the `mul1` v2-4bpw
 checkpoint (deletes the volume's model, ~150 GiB download), then decide whether 1210 becomes the main image.
+
+### Step time (2026-12-20)
+
+One pod, [scripts/exp_step.sh](scripts/exp_step.sh): each configuration a restart, then the plain step (`DRAFTER=none`,
+512 tokens, 3 runs, and all 56 standard prompts) and the new quality check [scripts/nll.py](scripts/nll.py): the 56
+standard prompts scored with the engine's own `prompt_logprobs` (12,279 tokens), compared token by token. Raw:
+`results/s-*`. About 1 h 25 min, ~$7.60.
+
+| Configuration | Plain step | tok/s | NLL change | Same top choice |
+|---|---:|---:|---:|---:|
+| Main image (16 patches) | 10.94 ms | 91.4 | reference | |
+| 1210 image, FP8 on (`HEAD=bf16`) | 9.81 ms | 101.9 | -0.02 % | 98.2 % |
+| + `HEAD=q8` (new default) | 9.61 ms | 104.1 | 0.00 % ¹ | 99.9 % ¹ |
+| + `DENSE=q6` | 9.48 ms | 105.4 | -0.59 % ¹ | 97.8 % ¹ |
+| + `DENSE=q4` | 9.34 ms | 107.0 | +0.98 % ¹ | 95.5 % ¹ |
+
+¹ against the 1210 image with `HEAD=bf16`. The FP8 kernels change the numbers about as much as `DENSE=q6` does,
+and neither moves the NLL beyond noise; `DENSE=q4` does (+1 %), for 0.14 ms.
+
+With DFlash2 the 1210 image gives 213.7 tok/s on the standard prompts (13.71 ms a round, HumanEval 517), the same as
+MTP (213.2), and fits only 393,216 tokens at `PARALLEL=4` (the first start at 524,288 was refused). MTP stays the
+default.
+
+`TF_GLM_PROF=1` on the 1210 image, one row a step (`results/s-1210-prof/prof.txt`), in ms: routed experts 2.55,
+KDA 2.28, router 1.48, MLA 1.0-1.9 (grows with the position), exchanges between the GPUs (`gather_a` + `gather_b`)
+1.8, head 0.43, dense 0.21, shared 0.19. Wall time equals GPU time (10.17 against 10.12 ms), so the GPU never
+waits for launches: CUDA graphs would not help; the time is in the kernels themselves.
+
+**Mia's 7.05 ms is from another engine.** Her README's performance table and `docs/handoff.md` (7.05 ms, 185 / 302
+tok/s) date from 2026-11-01: TensorFold `f350cd3e` with 91 patches (111 by 2026-11-12). On 2026-11-20 she moved the
+recipe to TensorFold 1.3.0 (`81de26f6`) with 13-16 patches, saying most of the stack is upstream now, and did not
+measure the table again (her changelog gives 124.3 tok/s thinking off, 249.7 thinking on, prompts not stated). We
+build 1.3.0, so the 7.05 ms has never been measured on the engine we run. To compare like with like, the old stack
+(her commit `9f1b334`, "main matches the deployment's stack", or `fc1ee3a`) can be built and timed on the same pod.
 
 ### Pelicans
 

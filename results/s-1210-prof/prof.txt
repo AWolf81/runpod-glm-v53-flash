@@ -1,0 +1,172 @@
+rank0 info: glm prof verify 1 row (64 calls): wall 12.81 ms, gpu 12.76 ms a call; embed 0.01 kda 2.27 mla 1.03 gather_a 3.48 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.17 ms, gpu 10.12 ms a call; embed 0.01 kda 2.28 mla 1.16 gather_a 0.72 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.30 ms, gpu 10.25 ms a call; embed 0.01 kda 2.28 mla 1.29 gather_a 0.72 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.44 ms, gpu 10.39 ms a call; embed 0.01 kda 2.28 mla 1.42 gather_a 0.72 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.57 ms, gpu 10.52 ms a call; embed 0.01 kda 2.28 mla 1.55 gather_a 0.72 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.71 ms, gpu 10.66 ms a call; embed 0.01 kda 2.28 mla 1.68 gather_a 0.72 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.86 ms, gpu 10.82 ms a call; embed 0.01 kda 2.28 mla 1.81 gather_a 0.73 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.12 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.97 ms, gpu 10.93 ms a call; embed 0.01 kda 2.28 mla 1.93 gather_a 0.73 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.12 head 0.43
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 36.74 ms, gpu 36.70 ms a call; gate 0.25 embed 0.02 router 19.84 routed 15.92 head 0.57 draw 0.06 mtp 0.01 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 11.10 ms, gpu 11.06 ms a call; embed 0.01 kda 2.28 mla 1.15 gather_a 1.66 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.16 ms, gpu 10.12 ms a call; embed 0.01 kda 2.28 mla 1.17 gather_a 0.71 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.29 ms, gpu 10.25 ms a call; embed 0.01 kda 2.28 mla 1.30 gather_a 0.71 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.43 ms, gpu 10.39 ms a call; embed 0.01 kda 2.28 mla 1.43 gather_a 0.71 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.56 ms, gpu 10.52 ms a call; embed 0.01 kda 2.28 mla 1.56 gather_a 0.71 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.71 ms, gpu 10.67 ms a call; embed 0.01 kda 2.28 mla 1.68 gather_a 0.72 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.83 ms, gpu 10.78 ms a call; embed 0.01 kda 2.28 mla 1.82 gather_a 0.72 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.09 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.95 ms, gpu 10.91 ms a call; embed 0.01 kda 2.28 mla 1.94 gather_a 0.73 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.09 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.13 ms, gpu 11.09 ms a call; embed 0.01 kda 2.28 mla 1.13 gather_a 1.71 dense 0.21 router 1.48 routed 2.55 shared 0.18 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.17 ms, gpu 10.13 ms a call; embed 0.01 kda 2.28 mla 1.17 gather_a 0.71 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.32 ms, gpu 10.28 ms a call; embed 0.01 kda 2.28 mla 1.30 gather_a 0.73 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.43 ms, gpu 10.39 ms a call; embed 0.01 kda 2.28 mla 1.43 gather_a 0.72 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.56 ms, gpu 10.52 ms a call; embed 0.01 kda 2.28 mla 1.56 gather_a 0.71 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.69 ms, gpu 10.65 ms a call; embed 0.01 kda 2.28 mla 1.69 gather_a 0.72 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.83 ms, gpu 10.79 ms a call; embed 0.01 kda 2.28 mla 1.82 gather_a 0.73 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.98 ms, gpu 10.93 ms a call; embed 0.01 kda 2.28 mla 1.94 gather_a 0.74 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.13 ms, gpu 11.08 ms a call; embed 0.01 kda 2.28 mla 1.13 gather_a 1.71 dense 0.21 router 1.48 routed 2.56 shared 0.18 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.02 ms, gpu 10.97 ms a call; embed 0.01 kda 2.28 mla 1.08 gather_a 1.64 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 47.29 ms, gpu 47.24 ms a call; gate 0.23 embed 0.02 router 23.42 routed 22.91 head 0.59 draw 0.05 mtp 0.02 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 11.05 ms, gpu 11.01 ms a call; embed 0.01 kda 2.28 mla 1.10 gather_a 1.67 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.04 ms, gpu 10.99 ms a call; embed 0.01 kda 2.28 mla 1.09 gather_a 1.64 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.12 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.99 ms, gpu 10.95 ms a call; embed 0.01 kda 2.28 mla 1.07 gather_a 1.63 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 12.68 ms, gpu 12.64 ms a call; embed 0.01 kda 2.28 mla 1.11 gather_a 3.27 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 49.26 ms, gpu 49.21 ms a call; gate 0.23 embed 0.02 router 23.71 routed 24.58 head 0.58 draw 0.06 mtp 0.02 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 10.96 ms, gpu 10.92 ms a call; embed 0.01 kda 2.28 mla 1.08 gather_a 1.60 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.00 ms, gpu 10.95 ms a call; embed 0.01 kda 2.28 mla 1.08 gather_a 1.62 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 49.74 ms, gpu 49.69 ms a call; gate 0.23 embed 0.02 router 24.24 routed 24.52 head 0.59 draw 0.05 mtp 0.02 commit 0.00
+rank0 info: glm prof verify 1 row (64 calls): wall 12.96 ms, gpu 12.92 ms a call; embed 0.01 kda 2.28 mla 1.07 gather_a 3.59 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 13.03 ms, gpu 12.98 ms a call; embed 0.01 kda 2.28 mla 1.05 gather_a 3.66 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.13 head 0.43
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 53.71 ms, gpu 53.66 ms a call; gate 0.21 embed 0.03 router 25.62 routed 27.13 head 0.59 draw 0.05 mtp 0.02 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 13.83 ms, gpu 13.78 ms a call; embed 0.01 kda 2.28 mla 1.50 gather_a 4.03 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 12.99 ms, gpu 12.95 ms a call; embed 0.01 kda 2.28 mla 1.78 gather_a 2.90 dense 0.21 router 1.48 routed 2.56 shared 0.18 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 12.82 ms, gpu 12.78 ms a call; embed 0.01 kda 2.28 mla 1.63 gather_a 2.89 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof prompt chunk to 1024 rows (4 calls): wall 140.32 ms, gpu 140.31 ms a call; gate 0.22 embed 0.03 router 80.43 routed 58.48 head 1.02 draw 0.09 mtp 0.03 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 12.99 ms, gpu 12.95 ms a call; embed 0.01 kda 2.28 mla 1.83 gather_a 2.87 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 13.15 ms, gpu 13.11 ms a call; embed 0.01 kda 2.28 mla 1.97 gather_a 2.87 dense 0.21 router 1.48 routed 2.56 shared 0.18 gather_b 1.12 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 13.14 ms, gpu 13.09 ms a call; embed 0.01 kda 2.28 mla 1.84 gather_a 2.99 dense 0.21 router 1.48 routed 2.56 shared 0.18 gather_b 1.12 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 13.13 ms, gpu 13.09 ms a call; embed 0.01 kda 2.28 mla 1.90 gather_a 2.93 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 13.37 ms, gpu 13.33 ms a call; embed 0.01 kda 2.28 mla 1.97 gather_a 3.09 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.37 ms, gpu 11.33 ms a call; embed 0.01 kda 2.28 mla 1.39 gather_a 1.68 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 10.99 ms, gpu 10.95 ms a call; embed 0.01 kda 2.28 mla 1.04 gather_a 1.65 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.00 ms, gpu 10.96 ms a call; embed 0.01 kda 2.28 mla 1.04 gather_a 1.66 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 38.48 ms, gpu 38.43 ms a call; gate 0.30 embed 0.02 router 20.31 routed 17.15 head 0.57 draw 0.05 mtp 0.02 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 11.01 ms, gpu 10.96 ms a call; embed 0.01 kda 2.28 mla 1.04 gather_a 1.67 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.00 ms, gpu 10.96 ms a call; embed 0.01 kda 2.28 mla 1.05 gather_a 1.66 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.06 ms, gpu 11.01 ms a call; embed 0.01 kda 2.28 mla 1.05 gather_a 1.70 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.13 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.06 ms, gpu 11.01 ms a call; embed 0.01 kda 2.28 mla 1.04 gather_a 1.71 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 39.15 ms, gpu 39.11 ms a call; gate 0.24 embed 0.02 router 20.58 routed 17.62 head 0.58 draw 0.05 mtp 0.01 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 11.09 ms, gpu 11.05 ms a call; embed 0.01 kda 2.28 mla 1.04 gather_a 1.76 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.15 ms, gpu 11.10 ms a call; embed 0.01 kda 2.28 mla 1.10 gather_a 1.75 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.14 ms, gpu 11.10 ms a call; embed 0.01 kda 2.28 mla 1.10 gather_a 1.75 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof prompt chunk to 64 rows (4 calls): wall 55.69 ms, gpu 55.65 ms a call; gate 0.22 embed 0.02 router 27.06 routed 27.68 head 0.60 draw 0.05 mtp 0.01 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 12.01 ms, gpu 11.97 ms a call; embed 0.01 kda 2.28 mla 1.09 gather_a 2.63 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.13 ms, gpu 11.08 ms a call; embed 0.01 kda 2.28 mla 1.10 gather_a 1.69 dense 0.21 router 1.49 routed 2.56 shared 0.19 gather_b 1.12 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.09 ms, gpu 11.04 ms a call; embed 0.01 kda 2.28 mla 1.09 gather_a 1.70 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 11.13 ms, gpu 11.09 ms a call; embed 0.01 kda 2.28 mla 1.16 gather_a 1.66 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.12 head 0.43
+rank0 info: glm prof prompt chunk to 256 rows (4 calls): wall 70.59 ms, gpu 70.55 ms a call; gate 0.21 embed 0.02 router 34.14 routed 35.38 head 0.66 draw 0.10 mtp 0.03 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 11.07 ms, gpu 11.03 ms a call; embed 0.01 kda 2.28 mla 1.15 gather_a 1.63 dense 0.21 router 1.48 routed 2.56 shared 0.18 gather_b 1.11 head 0.43
+rank0 info: glm prof prompt chunk to 1024 rows (4 calls): wall 158.73 ms, gpu 158.73 ms a call; gate 0.26 embed 0.04 router 95.65 routed 61.57 head 1.10 draw 0.07 mtp 0.03 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 12.59 ms, gpu 12.54 ms a call; embed 0.01 kda 2.28 mla 1.22 gather_a 3.07 dense 0.21 router 1.48 routed 2.55 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 13.46 ms, gpu 13.42 ms a call; embed 0.01 kda 2.28 mla 1.97 gather_a 3.19 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 13.43 ms, gpu 13.39 ms a call; embed 0.01 kda 2.28 mla 1.97 gather_a 3.17 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 13.50 ms, gpu 13.46 ms a call; embed 0.01 kda 2.28 mla 1.97 gather_a 3.23 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof prompt chunk to 1024 rows (4 calls): wall 170.36 ms, gpu 170.35 ms a call; gate 0.30 embed 0.04 router 104.06 routed 64.63 head 1.20 draw 0.07 mtp 0.03 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 13.31 ms, gpu 13.26 ms a call; embed 0.01 kda 2.28 mla 1.97 gather_a 3.04 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 13.47 ms, gpu 13.43 ms a call; embed 0.01 kda 2.28 mla 1.97 gather_a 3.20 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.10 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 13.35 ms, gpu 13.31 ms a call; embed 0.01 kda 2.28 mla 1.97 gather_a 3.07 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 13.38 ms, gpu 13.34 ms a call; embed 0.01 kda 2.28 mla 1.97 gather_a 3.10 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 12.19 ms, gpu 12.14 ms a call; embed 0.01 kda 2.28 mla 1.48 gather_a 2.37 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.12 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 12.85 ms, gpu 12.81 ms a call; embed 0.01 kda 2.28 mla 1.34 gather_a 3.17 dense 0.21 router 1.49 routed 2.56 shared 0.21 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 12.62 ms, gpu 12.58 ms a call; embed 0.01 kda 2.29 mla 1.36 gather_a 2.90 dense 0.21 router 1.49 routed 2.57 shared 0.21 gather_b 1.10 head 0.43
+rank0 info: glm prof prompt chunk to 256 rows (4 calls): wall 93.61 ms, gpu 93.61 ms a call; gate 0.20 embed 0.02 router 46.95 routed 45.47 head 0.81 draw 0.11 mtp 0.03 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 11.26 ms, gpu 11.21 ms a call; embed 0.01 kda 2.28 mla 1.26 gather_a 1.67 dense 0.21 router 1.48 routed 2.56 shared 0.20 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 12.51 ms, gpu 12.47 ms a call; embed 0.01 kda 2.28 mla 1.26 gather_a 2.94 dense 0.21 router 1.48 routed 2.56 shared 0.19 gather_b 1.11 head 0.43
+rank0 info: glm prof verify 1 row (64 calls): wall 15.12 ms, gpu 15.07 ms a call; embed 0.01 kda 2.28 mla 1.35 gather_a 5.44 dense 0.21 router 1.48 routed 2.56 shared 0.20 gather_b 1.11 head 0.43
+rank0 info: glm prof prompt chunk to 256 rows (4 calls): wall 97.25 ms, gpu 97.24 ms a call; gate 0.29 embed 0.03 router 49.89 routed 46.09 head 0.82 draw 0.09 mtp 0.02 commit 0.01
+rank0 info: glm prof verify 1 row (64 calls): wall 11.45 ms, gpu 11.40 ms a call; embed 0.01 kda 2.28 mla 1.37 gather_a 1.72 dense 0.21 router 1.49 routed 2.56 shared 0.20 gather_b 1.11 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.00 ms, gpu 9.97 ms a call; embed 0.01 kda 2.27 mla 1.04 gather_a 0.67 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.13 ms, gpu 10.09 ms a call; embed 0.01 kda 2.28 mla 1.17 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.25 ms, gpu 10.22 ms a call; embed 0.01 kda 2.28 mla 1.30 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.39 ms, gpu 10.36 ms a call; embed 0.01 kda 2.28 mla 1.43 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.53 ms, gpu 10.49 ms a call; embed 0.01 kda 2.28 mla 1.56 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.66 ms, gpu 10.63 ms a call; embed 0.01 kda 2.28 mla 1.70 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.81 ms, gpu 10.78 ms a call; embed 0.01 kda 2.29 mla 1.83 gather_a 0.68 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.93 ms, gpu 10.90 ms a call; embed 0.01 kda 2.29 mla 1.95 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 36.55 ms, gpu 36.54 ms a call; gate 0.10 embed 0.02 router 19.80 routed 15.97 head 0.57 draw 0.06 mtp 0.01 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.11 ms, gpu 10.08 ms a call; embed 0.01 kda 2.28 mla 1.15 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.12 ms, gpu 10.09 ms a call; embed 0.01 kda 2.28 mla 1.17 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.25 ms, gpu 10.22 ms a call; embed 0.01 kda 2.28 mla 1.30 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.39 ms, gpu 10.36 ms a call; embed 0.01 kda 2.28 mla 1.43 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.52 ms, gpu 10.49 ms a call; embed 0.01 kda 2.28 mla 1.56 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.67 ms, gpu 10.64 ms a call; embed 0.01 kda 2.28 mla 1.70 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.78 ms, gpu 10.75 ms a call; embed 0.01 kda 2.28 mla 1.83 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.91 ms, gpu 10.87 ms a call; embed 0.01 kda 2.28 mla 1.95 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.10 ms, gpu 10.07 ms a call; embed 0.01 kda 2.28 mla 1.14 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.13 ms, gpu 10.10 ms a call; embed 0.01 kda 2.28 mla 1.17 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.27 ms, gpu 10.24 ms a call; embed 0.01 kda 2.28 mla 1.30 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.39 ms, gpu 10.36 ms a call; embed 0.01 kda 2.28 mla 1.44 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.52 ms, gpu 10.49 ms a call; embed 0.01 kda 2.28 mla 1.57 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.65 ms, gpu 10.62 ms a call; embed 0.01 kda 2.28 mla 1.70 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.79 ms, gpu 10.76 ms a call; embed 0.01 kda 2.28 mla 1.83 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.93 ms, gpu 10.89 ms a call; embed 0.01 kda 2.28 mla 1.96 gather_a 0.67 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.09 ms, gpu 10.06 ms a call; embed 0.01 kda 2.28 mla 1.13 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.04 ms, gpu 10.00 ms a call; embed 0.01 kda 2.28 mla 1.08 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 47.13 ms, gpu 47.12 ms a call; gate 0.10 embed 0.02 router 23.34 routed 22.99 head 0.58 draw 0.06 mtp 0.02 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.05 ms, gpu 10.02 ms a call; embed 0.01 kda 2.28 mla 1.10 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.07 ms, gpu 10.04 ms a call; embed 0.01 kda 2.28 mla 1.09 gather_a 0.68 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.03 ms, gpu 10.00 ms a call; embed 0.01 kda 2.28 mla 1.07 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.09 ms, gpu 10.05 ms a call; embed 0.01 kda 2.28 mla 1.11 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.22 gather_b 1.05 head 0.43
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 49.08 ms, gpu 49.07 ms a call; gate 0.10 embed 0.02 router 23.64 routed 24.66 head 0.58 draw 0.05 mtp 0.01 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.04 ms, gpu 10.01 ms a call; embed 0.01 kda 2.28 mla 1.08 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.05 ms, gpu 10.01 ms a call; embed 0.01 kda 2.28 mla 1.08 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 49.55 ms, gpu 49.55 ms a call; gate 0.09 embed 0.02 router 24.15 routed 24.62 head 0.59 draw 0.06 mtp 0.01 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.05 ms, gpu 10.02 ms a call; embed 0.01 kda 2.28 mla 1.07 gather_a 0.69 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.03 ms, gpu 10.00 ms a call; embed 0.01 kda 2.28 mla 1.05 gather_a 0.68 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 53.55 ms, gpu 53.54 ms a call; gate 0.10 embed 0.03 router 25.50 routed 27.25 head 0.59 draw 0.06 mtp 0.02 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.46 ms, gpu 10.43 ms a call; embed 0.01 kda 2.28 mla 1.51 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.76 ms, gpu 10.72 ms a call; embed 0.01 kda 2.28 mla 1.79 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.60 ms, gpu 10.56 ms a call; embed 0.01 kda 2.28 mla 1.64 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof prompt chunk to 1024 rows (4 calls): wall 140.41 ms, gpu 140.41 ms a call; gate 0.36 embed 0.03 router 80.21 routed 58.71 head 1.01 draw 0.06 mtp 0.02 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.80 ms, gpu 10.76 ms a call; embed 0.01 kda 2.28 mla 1.84 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.96 ms, gpu 10.93 ms a call; embed 0.01 kda 2.28 mla 1.98 gather_a 0.68 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.83 ms, gpu 10.79 ms a call; embed 0.01 kda 2.28 mla 1.85 gather_a 0.67 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.89 ms, gpu 10.86 ms a call; embed 0.01 kda 2.28 mla 1.91 gather_a 0.69 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.97 ms, gpu 10.93 ms a call; embed 0.01 kda 2.28 mla 1.99 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.36 ms, gpu 10.32 ms a call; embed 0.01 kda 2.28 mla 1.40 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.00 ms, gpu 9.97 ms a call; embed 0.01 kda 2.28 mla 1.04 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.01 ms, gpu 9.98 ms a call; embed 0.01 kda 2.28 mla 1.05 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 38.25 ms, gpu 38.24 ms a call; gate 0.11 embed 0.02 router 20.23 routed 17.23 head 0.57 draw 0.06 mtp 0.02 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.01 ms, gpu 9.97 ms a call; embed 0.01 kda 2.28 mla 1.04 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.02 ms, gpu 9.98 ms a call; embed 0.01 kda 2.28 mla 1.05 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.04 ms, gpu 10.00 ms a call; embed 0.01 kda 2.28 mla 1.05 gather_a 0.68 dense 0.21 router 1.50 routed 2.58 shared 0.22 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.01 ms, gpu 9.98 ms a call; embed 0.01 kda 2.28 mla 1.05 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 38.99 ms, gpu 38.98 ms a call; gate 0.10 embed 0.02 router 20.51 routed 17.70 head 0.57 draw 0.06 mtp 0.02 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.00 ms, gpu 9.97 ms a call; embed 0.01 kda 2.28 mla 1.04 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.07 ms, gpu 10.03 ms a call; embed 0.01 kda 2.28 mla 1.11 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.08 ms, gpu 10.04 ms a call; embed 0.01 kda 2.28 mla 1.10 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof prompt chunk to 64 rows (4 calls): wall 55.53 ms, gpu 55.52 ms a call; gate 0.10 embed 0.02 router 26.93 routed 27.82 head 0.59 draw 0.05 mtp 0.01 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.05 ms, gpu 10.02 ms a call; embed 0.01 kda 2.28 mla 1.10 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.13 ms, gpu 10.10 ms a call; embed 0.01 kda 2.28 mla 1.10 gather_a 0.71 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.08 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.05 ms, gpu 10.01 ms a call; embed 0.01 kda 2.28 mla 1.09 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.04 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.15 ms, gpu 10.12 ms a call; embed 0.01 kda 2.28 mla 1.17 gather_a 0.68 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof prompt chunk to 256 rows (4 calls): wall 70.77 ms, gpu 70.76 ms a call; gate 0.49 embed 0.02 router 33.93 routed 35.59 head 0.65 draw 0.05 mtp 0.01 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.12 ms, gpu 10.08 ms a call; embed 0.01 kda 2.28 mla 1.15 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof prompt chunk to 1024 rows (4 calls): wall 158.54 ms, gpu 158.54 ms a call; gate 0.10 embed 0.03 router 95.35 routed 61.87 head 1.09 draw 0.06 mtp 0.02 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.19 ms, gpu 10.16 ms a call; embed 0.01 kda 2.28 mla 1.23 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.96 ms, gpu 10.93 ms a call; embed 0.01 kda 2.28 mla 1.99 gather_a 0.67 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.95 ms, gpu 10.92 ms a call; embed 0.01 kda 2.28 mla 1.99 gather_a 0.67 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.95 ms, gpu 10.92 ms a call; embed 0.01 kda 2.28 mla 1.98 gather_a 0.67 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof prompt chunk to 1024 rows (4 calls): wall 170.13 ms, gpu 170.12 ms a call; gate 0.10 embed 0.04 router 103.86 routed 64.85 head 1.18 draw 0.07 mtp 0.02 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.95 ms, gpu 10.92 ms a call; embed 0.01 kda 2.28 mla 1.98 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.95 ms, gpu 10.92 ms a call; embed 0.01 kda 2.28 mla 1.98 gather_a 0.67 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.96 ms, gpu 10.92 ms a call; embed 0.01 kda 2.28 mla 1.98 gather_a 0.68 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.96 ms, gpu 10.93 ms a call; embed 0.01 kda 2.28 mla 1.98 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.49 ms, gpu 10.46 ms a call; embed 0.01 kda 2.28 mla 1.49 gather_a 0.68 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.06 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.37 ms, gpu 10.34 ms a call; embed 0.01 kda 2.28 mla 1.35 gather_a 0.70 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.08 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.42 ms, gpu 10.38 ms a call; embed 0.01 kda 2.28 mla 1.37 gather_a 0.70 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.09 head 0.43
+rank1 info: glm prof prompt chunk to 256 rows (4 calls): wall 93.47 ms, gpu 93.46 ms a call; gate 0.10 embed 0.02 router 46.71 routed 45.72 head 0.81 draw 0.07 mtp 0.02 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.29 ms, gpu 10.23 ms a call; embed 0.01 kda 2.28 mla 1.27 gather_a 0.68 dense 0.21 router 1.50 routed 2.58 shared 0.21 gather_b 1.06 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.25 ms, gpu 10.21 ms a call; embed 0.01 kda 2.28 mla 1.27 gather_a 0.68 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.05 head 0.43
+rank1 info: glm prof verify 1 row (64 calls): wall 10.36 ms, gpu 10.32 ms a call; embed 0.01 kda 2.28 mla 1.35 gather_a 0.69 dense 0.21 router 1.49 routed 2.58 shared 0.21 gather_b 1.06 head 0.43
+rank1 info: glm prof prompt chunk to 256 rows (4 calls): wall 97.04 ms, gpu 97.03 ms a call; gate 1.09 embed 0.03 router 48.68 routed 46.33 head 0.81 draw 0.07 mtp 0.02 commit 0.01
+rank1 info: glm prof verify 1 row (64 calls): wall 10.42 ms, gpu 10.38 ms a call; embed 0.01 kda 2.28 mla 1.38 gather_a 0.69 dense 0.21 router 1.49 routed 2.58 shared 0.22 gather_b 1.08 head 0.43

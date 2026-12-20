@@ -73,6 +73,28 @@ jobs:
           done
           echo "Patches applied in this order:"; ls -1 patches/engine/*.patch
 
+      - name: Swap in the experiment's engine patch stack
+        if: env.ENGINE_PATCHES_REPO != ''
+        run: |
+          set -euo pipefail
+          git clone -q "https://github.com/$ENGINE_PATCHES_REPO" patches-src
+          git -C patches-src checkout -q "$ENGINE_PATCHES_COMMIT"
+          grep -q "$TF_REF" patches-src/scripts/config.sh \
+            || { echo "::error::$ENGINE_PATCHES_REPO is not on TF_REF=$TF_REF"; exit 1; }
+          # It must contain the recipe's patches unchanged (a superset), or this is not the same base
+          for p in recipe/patches/engine/*.patch; do
+            cmp -s "$p" "patches-src/patches/engine/${p##*/}" \
+              || { echo "::error::${p##*/} differs or is missing in $ENGINE_PATCHES_REPO"; exit 1; }
+          done
+          rm -f recipe/patches/engine/*.patch
+          cp patches-src/patches/engine/*.patch recipe/patches/engine/
+          # Our fixes on top of the stack (patches/engine-extra/README.md), applied after it
+          cp patches/engine-extra/*.patch recipe/patches/engine/
+          echo "Engine patches now: $(ls recipe/patches/engine/*.patch | wc -l)"
+          mkdir -p third_party/patches
+          cp patches-src/LICENSE patches-src/NOTICE.md patches-src/CREDITS.md third_party/patches/
+          echo "TAG_SUFFIX=-p1210" >> "$GITHUB_ENV"
+
       - name: Read the recipe's build settings
         run: |
           set -euo pipefail
@@ -84,12 +106,13 @@ jobs:
           # Files our stage needs; the recipe's .dockerignore keeps them out of its own context
           mkdir -p third_party/recipe
           cp -r recipe/LICENSE recipe/NOTICE.md recipe/CREDITS.md recipe/templates third_party/recipe/
+          mkdir -p third_party/patches   # filled by the swap step; empty otherwise
 
       - name: Compute image tag
         id: tag
         run: |
           set -euo pipefail
-          tag="${RECIPE_COMMIT:0:12}-${PATCHES_HASH}-g${GITHUB_SHA:0:7}"
+          tag="${RECIPE_COMMIT:0:12}-${PATCHES_HASH}-g${GITHUB_SHA:0:7}${TAG_SUFFIX:-}"
           [[ "${{ inputs.tools || '1' }}" == 0 ]] && tag="${tag}-slim"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "IMAGE_TAG=$tag" >> "$GITHUB_ENV"

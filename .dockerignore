@@ -6,3 +6,5 @@
 !entrypoint.sh
 !third_party/recipe/**
 !third_party/recipe
+!third_party/patches/**
+!third_party/patches

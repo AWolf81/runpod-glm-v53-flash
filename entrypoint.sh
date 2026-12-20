@@ -21,6 +21,10 @@ set -euo pipefail
 TF_BIN="${TF_BIN:-/usr/local/bin/tensorfold-native}"
 WORKSPACE="${WORKSPACE:-/workspace}"
 MODEL_DIR="${WORKSPACE}/model"
+# GLM_MODEL=v2-4bpw serves the mul1 checkpoint from pins.env, in its own folder (not tested on a pod yet).
+if [[ "${GLM_MODEL:-}" == v2-4bpw ]]; then
+    MODEL_REPO="${MODEL_V2_REPO}"; MODEL_REV="${MODEL_V2_REV}"; MODEL_DIR="${WORKSPACE}/model-v2-4bpw"
+fi
 DFLASH2_DIR="${WORKSPACE}/dflash2"
 STATE_DIR="${WORKSPACE}/.state"
 CACHE_DIR="${WORKSPACE}/zig-home"          # the ranks' HOME lives here: per-file checkpoint digest cache
@@ -41,7 +45,7 @@ CONTEXT_FIT_MARGIN="${CONTEXT_FIT_MARGIN:-0.93}"
 KV="${KV:-fp8}"
 KV_PAGES="${KV_PAGES:-on}"
 DENSE="${DENSE:-q8}"
-HEAD="${HEAD:-bf16}"
+HEAD="${HEAD:-q8}"                          # q8: 0.2 ms a step less, NLL unchanged (2026-12-20). Mia: bf16
 MEMORY_RESERVE_GIB="${MEMORY_RESERVE_GIB:-4}"
 PROMPT_CACHE_GIB="${PROMPT_CACHE_GIB:-}"
 PREFILL_SHARE="${PREFILL_SHARE:-0.68}"

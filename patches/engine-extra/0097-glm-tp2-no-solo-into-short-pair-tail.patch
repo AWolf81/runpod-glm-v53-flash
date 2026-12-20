@@ -1,0 +1,39 @@
+From: AWolf81 runpod-glm-v53-flash
+Subject: [PATCH 0097] glm: TP=2: no solo step into a short tail when prompt pairs are on
+
+With pair4096 the prompt buffers are solo_rows wide, so prompt_solo.at also picks
+2x2048 solo steps. prefillChunk routes every step over prefill_rows into
+prompt_pair.prefill; for a tail of at most solo_rows rows it takes tailPairRa, and
+where no tail pair fits (2049..2303 rows left) it falls back to ra = solo_rows, past
+the prompt's end: BadChunk on every rank, both ranks stop. A prompt of e.g. 59,596
+tokens (7 x 8192 + 2252) or 2,200 tokens hits it. Rank 0 now sends such a tail as
+plain chunks.
+---
+diff -ruN a/zig/src/families/glm/cuda_follow.zig b/zig/src/families/glm/cuda_follow.zig
+--- a/zig/src/families/glm/cuda_follow.zig	2026-12-20 17:49:48.922004121 +0100
++++ b/zig/src/families/glm/cuda_follow.zig	2026-12-20 17:49:48.923284709 +0100
+@@ -337,7 +337,11 @@
+         if (start >= ids.len) return error.BadChunk;
+         try x.flush();
+         const pair_n = if (alone) prompt_pair.pairedRows(x.e, start, ids.len, from, marks) else 0;
+-        const wide = alone and pair_n == 0 and prompt_solo.at(x.e, start, ids.len, from, marks);
++        // With TP=2 pairs on, a solo step runs through prompt_pair.prefill, which shapes a tail of at most solo_rows
++        // as a tail pair; where no tail pair fits (2049..2303 rows left) it takes ra = solo_rows past the end and
++        // every rank stops with BadChunk. Such a tail goes as plain chunks instead.
++        const solo_tail = x.e.pair != null and ids.len - start <= prompt_pair.solo_rows_for_tail;
++        const wide = alone and pair_n == 0 and !solo_tail and prompt_solo.at(x.e, start, ids.len, from, marks);
+         const n = if (pair_n > 0) pair_n else prompt_cuts.leaderRows(ids.len, x.e.cur.cuts.items, start, wide);
+         const part = ids[start..@min(ids.len, start + n + 1)];
+         const split = sparse.splitAt(start, x.e.settings.index_split, x.e.share.world); // a paired step's chunks share it
+diff -ruN a/zig/src/families/glm/cuda_prompt_pair.zig b/zig/src/families/glm/cuda_prompt_pair.zig
+--- a/zig/src/families/glm/cuda_prompt_pair.zig	2026-12-20 17:49:48.926045654 +0100
++++ b/zig/src/families/glm/cuda_prompt_pair.zig	2026-12-20 17:49:48.924634486 +0100
+@@ -10,6 +10,8 @@
+ 
+ /// The fewest rows a paired step's second chunk takes: a shorter one's sites end before the first's exchanges do.
+ pub const min_rows = fw.prefill_rows / 4;
++/// Rows left at or below which prefill() shapes a step as a tail pair (its use_tail rule).
++pub const solo_rows_for_tail = fw.solo_rows;
+ 
+ /// A paired step's second chunk: twins of the prompt buffers, pieces on their side stream, and its first position.
+ pub const Pair = struct {
