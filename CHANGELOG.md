@@ -45,4 +45,6 @@
   decode switches tuned on GB10).
 - `scripts/opencode_test.sh` and `prompts/opencode/inventory/`: a real-life check with OpenCode on a small coding task
   (visible and hidden tests, server figures per run).
+- `scripts/correctness.py`: answer correctness, HumanEval pass@1 (164 problems, run without network in Docker) and
+  GSM8K accuracy (200 questions).
 

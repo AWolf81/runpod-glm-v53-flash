@@ -23,3 +23,9 @@ from MT-Bench, WMT14, CNN/DailyMail, Natural Questions, GSM8K and DPR) and 8 fun
 one-line instruction in front.
 
 Check the recipe's `CREDITS.md` at each pin update; this table summarises it, it does not replace it.
+
+`prompts/humaneval.jsonl.gz` holds all 164 [HumanEval](https://github.com/openai/human-eval) problems with their tests
+(MIT, (c) 2021 OpenAI; the reference solutions left out), and `prompts/gsm8k_test200.jsonl` the first 200 questions
+and final answers of the [GSM8K](https://github.com/openai/grade-school-math) test set (MIT, (c) 2021 OpenAI), for
+`scripts/correctness.py`.
+

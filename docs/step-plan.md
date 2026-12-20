@@ -76,3 +76,8 @@ it never saw, whether it left the tests untouched, and the server's own figures 
 decode tok/s). OpenCode runs with its own config only (no user config or plugins) and may only edit files and run
 pytest, ls and cat in its throwaway folder.
 
+Also on the `DRAFTER=mtp` pass: `scripts/correctness.py --label sw-correct` (about 5-10 min). All 164 HumanEval
+problems run against their own tests (in a Docker container without network, on the machine that runs the script)
+and the first 200 GSM8K questions, greedy, thinking off: pass@1 and accuracy. A broken engine or setting shows as a
+drop; the scoring was checked offline (reference solutions 164/164, wrong code 0/164).
+
