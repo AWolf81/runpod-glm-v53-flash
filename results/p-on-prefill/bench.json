@@ -1,0 +1,53 @@
+{
+ "label": "p-on-prefill",
+ "prefill": [
+  {
+   "target": 4096,
+   "prompt_tokens": 3740,
+   "ttft_s": 0.556,
+   "client_ttft_s": 0.77,
+   "tok_s": 6726.6
+  },
+  {
+   "target": 16384,
+   "prompt_tokens": 14912,
+   "ttft_s": 1.613,
+   "client_ttft_s": 2.17,
+   "tok_s": 9244.9
+  },
+  {
+   "target": 65455,
+   "prompt_tokens": 59521,
+   "ttft_s": 5.977,
+   "client_ttft_s": 6.77,
+   "tok_s": 9958.3
+  }
+ ],
+ "prefill_fit": {
+  "fixed_ms": 202,
+  "marginal_tok_s": 10570,
+  "points": 2
+ },
+ "date": "2026-12-20T21:15:53Z",
+ "mia": {
+  "prefill_tok_s": {
+   "4K": 5943.1,
+   "64K": 5961.5,
+   "256K": 5503.1
+  },
+  "decode_total_tok_s": {
+   "1": 245.5,
+   "2": 336.6,
+   "3": 385.5,
+   "4": 436.6
+  },
+  "prefill_fit_upto_40k": {
+   "fixed_ms": 102,
+   "marginal_tok_s": 6086
+  },
+  "plain_step_ms": 7.05,
+  "prose_tok_s": 185,
+  "code_tok_s": 302,
+  "note": "Mia: 400 W cap, DFlash2 drafter (her default); step, prose and code tok/s from her docs/handoff.md (91 patches, older engine)"
+ }
+}

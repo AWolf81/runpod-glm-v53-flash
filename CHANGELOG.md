@@ -36,4 +36,8 @@
   end in `-p1210`. `HEAD` defaults to `q8`. Step-time run (2026-12-20, `scripts/exp_step.sh`, `scripts/nll.py`):
   plain step 10.94 -> 9.81 ms (9.61 with `HEAD=q8`), NLL unchanged; `DENSE=q4` +1 % NLL; DFlash2 = MTP on this
   engine. `GLM_MODEL=v2-4bpw` (Mia's mul1 checkpoint) is wired up but not tested.
+- Patch 0098 (merged from `exp/p2p-gather`): the TP=2 decode exchanges go by CUDA IPC peer stores instead of NCCL
+  (a port of Mia's old RTX patch 0034). Plain step 9.44 -> 8.68 ms, bits identical; MTP 229.8 tok/s on the
+  standard prompts. `TF_GLM_P2P_GATHER=0` restores NCCL. NCCL small-message settings measured (8.97 ms without
+  P2P, no gain with it), not made defaults.
 

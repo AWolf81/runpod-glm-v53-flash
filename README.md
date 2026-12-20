@@ -33,9 +33,11 @@ where `TOOLS=0` builds the smaller image).
 **Engine (from 2026-12-20):** the image builds TensorFold with the 96-patch stack of Mia's
 [1210 DGX Spark recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-1210-DGX-Spark) (`ENGINE_PATCHES_REPO` in
 [pins.env](pins.env); its 0001-0016 are the RTX recipe's 16, byte for byte) plus our fix
-[0097](patches/engine-extra/README.md), instead of the RTX recipe's 16 patches. Its tag ends in `-p1210`. Measured
+[0097](patches/engine-extra/README.md) and 0098, instead of the RTX recipe's 16 patches. Its tag ends in `-p1210`. Measured
 against the 16-patch engine: prefill +24 % (4K) to +59 % (64K), plain step 9.81 ms instead of 10.94, NLL unchanged
-(see [Step time (2026-12-20)](#step-time-2026-12-20)). Its FP8 prompt kernels are on by default; `TF_GLM_EXPERTS_FP8_TC=0`,
+(see [Step time (2026-12-20)](#step-time-2026-12-20)). Patch 0098 (from 2026-12-20) carries the two GPUs' decode exchanges
+by CUDA IPC peer stores instead of NCCL: 8.68 ms a step, bits unchanged (`TF_GLM_P2P_GATHER=0` turns it off; see
+[One-host P2P gather](#one-host-p2p-gather-2026-12-20)). Its FP8 prompt kernels are on by default; `TF_GLM_EXPERTS_FP8_TC=0`,
 `TF_GLM_PFDENSE_FP8_TC=0`, `TF_GLM_MLA_FP8_TC=0` and `TF_GLM_PFD_FP8_256=0` on the pod turn them off.
 
 Build args differ from Mia's `config.sh` in one place: `ZIG_CPU=x86_64_v3` instead of `native`,
@@ -400,6 +402,32 @@ recipe to TensorFold 1.3.0 (`81de26f6`) with 13-16 patches, saying most of the s
 measure the table again (her changelog gives 124.3 tok/s thinking off, 249.7 thinking on, prompts not stated). We
 build 1.3.0, so the 7.05 ms has never been measured on the engine we run. To compare like with like, the old stack
 (her commit `9f1b334`, "main matches the deployment's stack", or `fc1ee3a`) can be built and timed on the same pod.
+
+### One-host P2P gather (2026-12-20)
+
+The profile above puts 1.8 ms a step in the exchanges between the GPUs. TensorFold 1.3.0 sends every one of them
+(about 90 a step) through NCCL: its only faster path is RoCE verbs between two boxes, which a RunPod pod does not
+have. Mia's old RTX engine had a one-shot gather by CUDA IPC peer stores (her patch 0034, 3.3 µs a gather). Patch
+[0098](patches/engine-extra/README.md) ports it onto 1.3.0 and the 1210 stack. One pod, `HEAD=q8`, no drafter,
+[scripts/exp_p2p.sh](scripts/exp_p2p.sh), raw: `results/p-*`. About 45 min, ~$4.
+
+| Exchanges | Plain step (512 tokens) | All 56 standard prompts | NLL against NCCL |
+|---|---:|---:|---|
+| NCCL, defaults (`TF_GLM_P2P_GATHER=0`) | 9.44 ms | 9.31 ms | reference |
+| NCCL with `NCCL_PROTO=LL NCCL_ALGO=Ring NCCL_MAX_NCHANNELS=2` | 8.97 ms | 8.83 ms | |
+| **P2P gather (0098, default)** | **8.68 ms** | **8.55 ms** | identical (0.000, 100 % same top choice) |
+| P2P gather and those NCCL settings | 8.69 ms | 8.55 ms | identical |
+
+- `TF_GLM_PROF=1`: `gather_a` 0.72 -> 0.34 ms, `gather_b` 1.10 -> 0.67 ms a step (1.82 -> 1.01).
+- With P2P on, the NCCL settings add nothing; they are not set by default (the LL protocol may slow the large prompt
+  exchanges NCCL still carries). They help only where P2P cannot map the other GPU's memory.
+- MTP on the standard prompts: **229.8 tok/s** overall (213.2 without 0098), MT-Bench prose 209.7, HumanEval 474.8
+  (Mia's table: 185 prose, 302 code).
+- Prefill with P2P on: 4K 6,727, 16K 9,245, 59.5K 9,958 tok/s; the 59.5K case that crashed the unfixed 1210 stack ran
+  clean.
+
+The plain step is now 8.55-8.68 ms against the 7.05 ms of Mia's old engine on her cards. In use (MTP, standard
+prompts) it is ahead of her published table for both prose and code.
 
 ### Pelicans
 
