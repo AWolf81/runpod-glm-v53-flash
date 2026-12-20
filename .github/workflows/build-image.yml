@@ -88,6 +88,8 @@ jobs:
           done
           rm -f recipe/patches/engine/*.patch
           cp patches-src/patches/engine/*.patch recipe/patches/engine/
+          # Our fixes on top of the stack (patches/engine-extra/README.md), applied after it
+          cp patches/engine-extra/*.patch recipe/patches/engine/
           echo "Engine patches now: $(ls recipe/patches/engine/*.patch | wc -l)"
           mkdir -p third_party/patches
           cp patches-src/LICENSE patches-src/NOTICE.md patches-src/CREDITS.md third_party/patches/
