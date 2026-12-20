@@ -1,7 +1,7 @@
 # GLM-5.3-Flash on a RunPod Pod (TensorFold, 2× RTX PRO 6000)
 
 > [!WARNING]
-> **Work in progress.** The template runs image `61ef814d790a-6fad826147c8-g7b6d063-p1210`: Mia's 1210 engine
+> **Work in progress.** The template runs image `61ef814d790a-6fad826147c8-g927e313-p1210`: Mia's 1210 engine
 > stack plus our patches 0097 (prompt crash fix) and 0098 (one-host P2P gather), `HEAD=q8`, MTP. Its engine was
 > measured on pods on 2026-12-20 (results below); this exact tag only differs from the tested
 > `…-g880d5fc-p1210` in docs and the build trigger. The first image, `…-013bb364d4cd-g2bee9bf`, needs

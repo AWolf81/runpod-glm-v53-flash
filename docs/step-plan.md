@@ -38,7 +38,7 @@ Server Edition's clocks (2.3 GHz under load), which software cannot change.
 
 ## Phase 0 run (prepared 2026-12-20)
 
-Image: the main image after commit "Phase 0: NSYS=1 profiling hook" (the entrypoint's `NSYS=1`). One pod, about
+Image: `ghcr.io/awolf81/runpod-glm-v53-flash:61ef814d790a-6fad826147c8-g927e313-p1210` (the template's since 2026-12-20; it carries the entrypoint's `NSYS=1`). One pod, about
 1.5-2 hours (~$8-10):
 
 ```bash
