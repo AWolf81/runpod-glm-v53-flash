@@ -48,7 +48,8 @@ A retry with "check every word letter by letter" or `xhigh` would likely fix it 
 > from head to tail, speed increases every 5 apples, high score kept in localStorage, and a pause on the space bar.
 > No external libraries.
 
-[snake.html](snake.html) (the model's code without Open WebUI's artifact wrapper; JavaScript parses). All
+[snake.html](snake.html) (the model's code without Open WebUI's artifact wrapper; JavaScript parses).
+**[Play it on CodeSandbox](https://codesandbox.io/embed/w9lyck?view=editor+%2B+preview&module=%2Findex.html)** (code and preview side by side). All
 requirements met: a two-turn input queue that blocks reversals, an HSL gradient head (green) to tail (violet), 130 ms a
 step and 8 ms faster per 5 apples (minimum 55), localStorage with a fallback to Open WebUI's store, pause overlay. Done
 with care: the tail moves away before the self-collision check, food never lands on the snake, the eyes follow the
