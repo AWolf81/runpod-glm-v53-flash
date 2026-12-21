@@ -1,5 +1,7 @@
 # GLM-5.3-Flash (TensorFold, 2× RTX PRO 6000), v0.1.0, experimental
 
+> **Deploy with 2× RTX PRO 6000 (96 GB): select RTX PRO 6000 and set GPU count to 2.** One GPU does not start.
+
 Serves GLM-5.3-Flash (EXL3 4bpw, TP=2 on two GPUs) with the TensorFold engine on port 8000: an OpenAI-compatible
 API with tool calls and image input, protected by an API key. Built from
 [Mia's AI Lab recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold) with her 1210 engine
