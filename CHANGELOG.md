@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v0.1.1 (2026-12-21), experimental
+
+- The entrypoint stops at once with the reason when `TENSORFOLD_API_KEY` is RunPod's unresolved secret placeholder
+  (`{{ RUNPOD_SECRET_TENSORFOLD_API_KEY }}`, passed through when the account has no secret of that name) or contains
+  whitespace. Before, the engine refused the key only after loading the weights (~10 min) and the pod restarted in
+  a loop. Found on the first pod deployed from the v0.1.0 template.
+- Template README: create the `TENSORFOLD_API_KEY` secret before deploying; deploy with GPU count 2 (first line).
+
 ## v0.1.0 (2026-12-21), experimental
 
 First release: GLM-5.3-Flash on a RunPod pod with 2× RTX PRO 6000, from Mia's RTX recipe (`61ef814d`) with the

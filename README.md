@@ -1,7 +1,7 @@
 # GLM-5.3-Flash on a RunPod Pod (TensorFold, 2× RTX PRO 6000)
 
 > [!WARNING]
-> **Experimental, v0.1.0** ([CHANGELOG](CHANGELOG.md)). Image `ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.0`: Mia's
+> **Experimental, v0.1.1** ([CHANGELOG](CHANGELOG.md)). Image `ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.1`: Mia's
 > 1210 engine stack plus our patches 0097 (prompt crash fix), 0098 (one-host P2P gather) and 0099 (expert K slices,
 > `TF_EXL3_DOWN_SK=2`), `HEAD=q8`, MTP. Its engine and settings were measured on pods on 2026-12-20/21 (results
 > below). Template README: [runpod-template.md](runpod-template.md). See [PRD.md](PRD.md) for the plan.
@@ -59,14 +59,14 @@ docker buildx bake --load runpod
 
 ## RunPod template
 
-Template `3x2zuskhxz` ("glm-5.3-flash-tensorfold v0.1.0", private until it is made public in the console). Created
+Template `3x2zuskhxz` ("glm-5.3-flash-tensorfold v0.1.1", private until it is made public in the console). Created
 with [runpodctl](https://docs.runpod.io/runpodctl/overview) from the repo root;
 [runpod-template.md](runpod-template.md) is the README RunPod shows when someone picks the template:
 
 ```bash
 runpodctl template create \
-  --name "glm-5.3-flash-tensorfold v0.1.0" \
-  --image ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.0 \
+  --name "glm-5.3-flash-tensorfold v0.1.1" \
+  --image ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.1 \
   --container-disk-in-gb 60 --volume-in-gb 250 --volume-mount-path /workspace \
   --ports "8000/http,22/tcp" --port-labels "8000=api,22=ssh" \
   --env '{"TENSORFOLD_API_KEY":"{{ RUNPOD_SECRET_TENSORFOLD_API_KEY }}","DRAFTER":"mtp","CONTEXT":"524288","PARALLEL":"4","THINKING":"0","REASONING_EFFORT":"high","GPU_PRICE_PER_HR":"5.38"}' \
@@ -79,7 +79,7 @@ runpod-template.md)"`. The allowed CUDA versions (13.x) and making the template 
 
 | Setting | Value |
 |---|---|
-| Image | `ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.0` (or its pin tag) |
+| Image | `ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.1` (or its pin tag) |
 | GPUs | 2× RTX PRO 6000 (96 GB); minimum vRAM 96 GB |
 | Allowed CUDA versions | 13.x only |
 | Volume disk | 250 GB at `/workspace` (not a network volume) |

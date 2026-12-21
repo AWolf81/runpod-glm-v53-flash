@@ -101,6 +101,10 @@ fi
 
 # ---------- 1) Checks, before paying for a 164 GiB download ----------
 [[ -n "${TENSORFOLD_API_KEY:-}" ]] || die "set TENSORFOLD_API_KEY (the RunPod proxy URL is public)"
+# RunPod passes "{{ RUNPOD_SECRET_<name> }}" through unchanged when the account has no secret of that name; the
+# engine refuses such a key only after loading the weights (~10 min), so stop here with the reason
+[[ "${TENSORFOLD_API_KEY}" != *"RUNPOD_SECRET_"* ]] || die "TENSORFOLD_API_KEY is the unresolved placeholder ${TENSORFOLD_API_KEY// /}: create a RunPod secret named TENSORFOLD_API_KEY (Settings -> Secrets), or set the variable to the key itself, and restart the pod"
+[[ "${TENSORFOLD_API_KEY}" != *[[:space:]]* ]] || die "TENSORFOLD_API_KEY contains whitespace (the engine refuses it): remove spaces and line breaks from the key"
 export TENSORFOLD_API_KEY   # the engine reads it from the environment; never on a command line
 
 [[ "${DRAFTER}" =~ ^(dflash2|mtp|none)$ ]] || die "DRAFTER must be mtp, dflash2 or none"

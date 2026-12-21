@@ -1,4 +1,4 @@
-# GLM-5.3-Flash (TensorFold, 2× RTX PRO 6000), v0.1.0, experimental
+# GLM-5.3-Flash (TensorFold, 2× RTX PRO 6000), v0.1.1, experimental
 
 > **Deploy with 2× RTX PRO 6000 (96 GB): select RTX PRO 6000 and set GPU count to 2.** One GPU does not start.
 
@@ -13,7 +13,9 @@ https://github.com/AWolf81/runpod-glm-v53-flash
 - **2× RTX PRO 6000 (96 GB)**, Secure Cloud, about $5.38-5.44/hr. One GPU is not enough.
 - A CUDA 13 driver on the host (filter "CUDA 13.x" when deploying).
 - **250 GB Volume disk** at `/workspace` (not a network volume), 60 GB container disk (template defaults).
-- A RunPod secret **`TENSORFOLD_API_KEY`** (required, protects your endpoint).
+- **Before deploying**, create a RunPod secret named **`TENSORFOLD_API_KEY`** (Settings → Secrets) holding your key
+  (any text without spaces, e.g. `sk-` and 48 hex digits). It protects your endpoint; without it the pod stops at
+  boot with "unresolved placeholder".
 
 ## First boot
 
