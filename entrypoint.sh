@@ -321,7 +321,7 @@ build_serve_args() {   # build_serve_args <context>
 declare -a PIDS=()
 nsys_prefix() {   # nsys_prefix <rank>: the words that start a rank under nsys (NSYS=1), else nothing
     [[ "${NSYS}" == 1 ]] || return 0
-    printf '%s\n' nsys launch "--session-new=tf-r$1" --trace=cuda,nvtx --sample=none --cpuctxsw=none --cuda-graph-trace=node
+    printf '%s\n' nsys launch "--session-new=tf-r$1" --trace=cuda,nvtx --cuda-graph-trace=node
 }
 start_ranks() {   # start_ranks <run log dir>
     local dir="$1"

@@ -71,7 +71,7 @@ request() {  # one 128-token greedy request through the proxy
 nsys_pass() {
     switch sw-nsys NSYS=1
     request; request   # warm: first-request paths and the cost tables out of the record
-    ssh -o BatchMode=yes $POD_SSH 'mkdir -p /workspace/prof; for r in 0 1; do nsys start --session=tf-r$r --output=/workspace/prof/r$r --force-overwrite=true || echo "nsys start r$r failed"; done'
+    ssh -o BatchMode=yes $POD_SSH 'mkdir -p /workspace/prof; for r in 0 1; do nsys start --session=tf-r$r --sample=none --cpuctxsw=none --output=/workspace/prof/r$r --force-overwrite=true || echo "nsys start r$r failed"; done'
     request
     ssh -o BatchMode=yes $POD_SSH 'for r in 0 1; do nsys stop --session=tf-r$r || echo "nsys stop r$r failed"; done; sleep 5; cd /workspace/prof; ls -la;
         for r in 0 1; do nsys stats --report cuda_gpu_kern_sum --format csv --output r$r r$r.nsys-rep >/dev/null 2>&1 || echo "stats r$r failed"; done
