@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Template README: chat in the browser with Open WebUI on your own computer.
 - The RunPod template is public: https://console.runpod.io/hub/template/3x2zuskhxz?ref=nqca85x5 (README badge and link).
 
 ## v0.1.1 (2026-12-21), experimental
