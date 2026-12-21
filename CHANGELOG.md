@@ -9,6 +9,9 @@
   whitespace. Before, the engine refused the key only after loading the weights (~10 min) and the pod restarted in
   a loop. Found on the first pod deployed from the v0.1.0 template.
 - Template README: create the `TENSORFOLD_API_KEY` secret before deploying; deploy with GPU count 2 (first line).
+- Verified on a pod deployed from the template (`results/v010-verify/`): download 175.7 GB in 140 s, LIVE, smoke
+  test, `TF_EXL3_DOWN_SK=2` reaches both ranks, tool call passes, needle 60K 3/3 (prompt 9,403 tok/s), thinking
+  request answers, MTP on the standard prompts 229.3 tok/s (MT-Bench 205.0, HumanEval 472.4).
 
 ## v0.1.0 (2026-12-21), experimental
 

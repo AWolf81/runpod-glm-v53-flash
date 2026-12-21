@@ -1,0 +1,43 @@
+{
+ "label": "v010-verify",
+ "tools": {
+  "ok": true,
+  "finish": "tool_calls",
+  "name": "get_weather",
+  "arguments": {
+   "city": "Vienna",
+   "unit": "celsius"
+  },
+  "content": "",
+  "ttft_s": 0.31,
+  "date": "2026-12-21T14:11:16Z",
+  "wall_s": 1.2
+ },
+ "needle60k": {
+  "target_tokens": 60000,
+  "prompt_tokens": 61318,
+  "ttft_s": 7.08,
+  "server_ttft_s": 6.521,
+  "server_prompt_tok_s": 9403.2,
+  "output_tokens": 77,
+  "server_decode_tok_s": 282.2,
+  "end_to_end_s": 7.35,
+  "correct": "3/3",
+  "expected": {
+   "calibration_checksum": "CAL-269E0D37",
+   "thermal_interlock_token": "TIL-682554-Q",
+   "verification_signoff_key": "VSK-30892f902b"
+  },
+  "got": {
+   "calibration_checksum": "CAL-269E0D37",
+   "thermal_interlock_token": "TIL-682554-Q",
+   "verification_signoff_key": "VSK-30892f902b"
+  },
+  "axel": {
+   "prompt_tokens": 127993,
+   "ttft_s": 196.9,
+   "correct": "3/3"
+  },
+  "date": "2026-12-21T14:11:25Z"
+ }
+}
