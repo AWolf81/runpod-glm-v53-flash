@@ -30,7 +30,7 @@ KEY="\"TENSORFOLD_API_KEY\":\"${TENSORFOLD_API_KEY}\""
 # the switches' defaults (GATEUP_SK 0 = not set: chosen by cost; L2PF 0 = off, as unset on sm_120)
 declare -A DEF=([TF_EXL3_GATEUP_SK]=0 [TF_EXL3_GROUP_BM]=1 [TF_GLM_KDA_DECODE_WIDE]=1 [TF_GLM_HC_DEC_FUSE]=1
                 [TF_GLM_HC_MMA]=1 [TF_GLM_MLA64]=1 [TF_GLM_L2PF]=0 [TF_GLM_KDA_PAD]=0 [NSYS]=0
-                [TF_EXL3_DOWN_SK]=0 [DRAFTER]=none [MAX_TOKENS]=32768)
+                [TF_EXL3_DOWN_SK]=2 [DRAFTER]=none [MAX_TOKENS]=32768)
 
 ssh_of() { runpodctl pod get "$POD_ID" | python3 -c '
 import json, sys

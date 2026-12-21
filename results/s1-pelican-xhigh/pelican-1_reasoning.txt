@@ -1,0 +1,2074 @@
+The user wants an animated SVG of a pelican riding a bicycle with a giant RTX 4090 strapped to its back. Let me plan this carefully.
+
+Key requirements:
+1. White pelican in profile (side view)
+2. Classic diamond-frame bike
+3. Tucked low over the handlebars
+4. Long orange bill pointing straight ahead (forward)
+5. Throat pouch visible
+6. Feathers swept back in wind
+7. Absurdly large RTX 4090 strapped to its back
+8. Three spinning fans and "RTX 4090" label facing us (so the card's fan side faces the viewer — like the card is strapped flat against its back with fans facing outward to the side we see)
+9. Green light catching its feathers (green glow/rim light)
+10. Both wheels fully in frame
+11. Simple background
+12. Webbed feet driving opposite pedals (pedaling animation, feet on pedals, opposite phases)
+13. Fast seamless sprint — spokes spinning, road markings flying past
+14. Raw animated SVG, start with <svg end with </svg>, no scripts, no markdown, no commentary
+15. "100x better" — so high quality, polished
+
+Animation approach: Use SMIL animations (`<animateTransform>`, `<animate>`) since no scripts allowed. SMIL works in browsers (Chrome, Firefox, Safari).
+
+Design plan:
+
+Canvas: viewBox="0 0 1000 700" or similar. Background simple: sky gradient, road at bottom, maybe a few speed lines.
+
+Layout:
+- Ground/road at bottom, say y=560 to 700. Road markings (dashed center line) animating leftward to simulate motion. Also maybe small dashes/pebbles flying.
+- Bike: two wheels. Wheel radius ~90. Rear wheel center at (300, 560), front wheel at (700, 560)? Let me compute: wheels radius 90, so ground contact at y=650. Road top at y=650? Let's set road surface y=650. Wheels bottom at 650, so wheel centers at y=560.
+
+Wheelbase: 400 px. Rear center (280, 560), front center (680, 560). Both wheels in frame (canvas 1000 wide) — good.
+
+Diamond frame:
+- Bottom bracket (BB) at around (430, 560)? Typically BB is slightly below wheel centers, but let's keep at y=575 maybe. Actually classic geometry: BB below axle line. Let BB = (440, 580).
+- Seat tube from BB up-back to seat at (380, 380)? Hmm, but pelican is tucked low over handlebars, so saddle may be higher but bird leans forward.
+- Head tube near front: (640, 420) top, down to fork to front axle (680, 560).
+- Top tube from seat tube top (390, 400) to head tube top (635, 415).
+- Down tube from head tube bottom (650, 445) to BB (440, 580).
+- Seat stays from seat tube top to rear axle; chain stays from BB to rear axle.
+
+Let me be more careful with coordinates:
+
+Rear wheel center: R = (270, 555). Front wheel center: F = (690, 555). Wheel radius 95, tire radius 95, rim radius ~78. Ground at y = 650.
+
+BB (crank center): (445, 585). 
+
+Seat tube: from BB (445,585) up to seat cluster (395, 395). Slight backward lean.
+Head tube: top (655, 400), bottom (668, 445). Fork from (668, 445) curving to front axle (690, 555).
+Top tube: (395, 395) to (655, 400).
+Down tube: (445, 585) to (662, 435) approx (head tube bottom).
+Seat stays: (395, 395) to (270, 555).
+Chain stays: (445, 585) to (270, 555).
+Saddle: at top of seat post extending from seat cluster (395,395) up a bit: seat post to (388, 360), saddle ellipse around (385, 355).
+
+Handlebars: from head tube top (655, 400), stem forward to (690, 395), then drop bars curving. Since pelican is tucked, its chest is over the bars. Drop bar: curve from (690, 395) forward and down: path like M 690 395 C 720 395, 725 415, 700 430 or a drop shape.
+
+Crank/pedals: Crank arms length ~45. Pedaling animation: rotate crank group around BB (445, 585). Two crank arms opposite (180° apart). Pedals stay horizontal — counter-rotate pedal groups to keep them level. Feet attached to pedals.
+
+For the feet to look like they're driving pedals, put webbed feet on the pedals, and the feet should be attached to the pedal groups (which counter-rotate). The legs — animating legs realistically is hard with SMIL. Simple approach: legs as paths from hip to pedal, but the hip is fixed and pedal moves in a circle. Could animate the leg path with `animate` on `d` attribute with keyframes matching pedal positions. That's doable: compute a few key positions of the pedal around the crank circle and morph leg path (a quadratic curve) accordingly. With same duration and sync as crank rotation, it can look decent.
+
+Alternatively, simpler: the pelican's legs are short; the body is tucked low over the handlebars, so the hips are near the saddle. Hip point ~ (410, 430). Pedal circle radius 45 around (445, 585). Pedal positions: angle θ, pedal at (445 + 45cosθ, 585 + 45sinθ).
+
+Left pedal phase and right pedal phase differ by 180°.
+
+For leg morphing: leg drawn as path `M hipX hipY Q kneeX kneeY pedalX pedalY` with stroke-width ~14, stroke white/dark? Pelican is white; legs are typically dark gray/black-ish? Pelicans have grayish legs; feet webbed orange-ish. Actually white pelicans have orange/pink bills and legs are orange too? American White Pelican: bill orange-yellow, legs orange. Let's do orange legs to match bill, or darker orange.
+
+Leg animation via `animate attributeName="d"` with values at multiple keyframes. Crank rotation period T. Use calcMode linear with maybe 8 keyframes for smoothness. Compute pedal positions at 8 angles.
+
+Let me define crank rotation: crank group rotates 360° over, say, 0.5s (fast sprint). Actually "fast, seamless sprint" — spokes blur spin. Let's set crank period 0.6s, wheels spin faster maybe. Wheel rotation period: a sprint — wheels could complete a revolution in ~0.35s. Spokes spinning fast: use many spokes with animateTransform rotate, maybe add motion-blur look via semi-transparent spokes and a blurred arc.
+
+Actually to make spokes look fast, I could rotate a spoke group quickly AND overlay a semi-transparent "blur disc" (ring with radial blur look — approximate with concentric translucent circles). Also add rotating with high speed.
+
+Pedal position keyframes: For a pedal with phase φ (offset angle), pedal center at BB + r*(cos(φ + t*2π/T), sin(φ + t*2π/T)). At keyframe times t_i = i*T/8, angle = φ + i*45°.
+
+Crank rotate animation: from 0 to 360 deg over T, repeating. If crank arm 1 drawn pointing at angle 0 (to the right, +x) at t=0, then pedal 1 at angle 0 at t=0. Pedal 2 opposite: angle 180.
+
+But wait — the crank group rotating includes both arms; pedal groups are children that counter-rotate by -360° to stay level. Standard trick:
+
+```
+<g transform="translate(445,585)">
+  <g>
+    <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.6s" repeatCount="indefinite"/>
+    <line x1="-45" y1="0" x2="45" y2="0" ... /> (both arms as a single line through center) 
+    <g transform="translate(45,0)">
+      <g>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="0.6s" repeatCount="indefinite"/>
+        <rect pedal/>
+      </g>
+    </g>
+    <g transform="translate(-45,0)">
+      <g>
+        <animateTransform .../>
+        <rect pedal/>
+      </g>
+    </g>
+  </g>
+</g>
+```
+
+Hmm, but nested animateTransform on the pedal group: the counter-rotation must be about the pedal's own origin. Since the pedal group is translated to (45,0) within the rotating frame, and the counter-rotating group rotates about its local origin (0,0) which coincides with pedal center — that works.
+
+Legs: The feet need to stay on pedals. If legs are drawn in a static coordinate system, morphing `d` works. Let me compute keyframes.
+
+Hip point: let's say hips at (415, 455). Actually the pelican is tucked low — body horizontal over the top tube, chest near handlebars. Legs come down to the pedals. Distance hip to BB: from (415,455) to (445,585) ≈ sqrt(30² + 130²) ≈ 133. Pedal radius 45, so leg length varies between 133-45=88 and 133+45=178. That's a big variation; legs would need to be very long/telescoping. Better to have hips closer to crank: hip at (430, 520)? But then the bird's body would be low, near the BB. Hmm — on a real bike, hips are above the saddle which is above the BB by ~70cm; leg length ~80cm vs crank 17cm. The leg variation is handled by knee bending.
+
+So we need bent knees. Leg as two segments: thigh from hip to knee, shin from knee to pedal. Knee position varies. Morphing path with quadratic Bézier approximates this: `M hip Q knee pedal`. The control point (knee) should be positioned so the curve bends forward (knees forward, toward the front, as on a bike).
+
+For a proper IK look, knee should be at intersection of circles of radius L1 (thigh) and L2 (shin) around hip and pedal. Let's choose L1 = 95, L2 = 95. Hip at (425, 470)? Distance hip→BB = sqrt(20² + 115²) = 116.7. Max distance hip→pedal = 116.7+45 = 161.7 < 190 ✓. Min = 71.7 > 0 ✓. But when pedal is close to hip (top of stroke, pedal at top: (445, 540); distance from (425,470) = sqrt(20²+70²)=72.8), knee bends a lot. Fine.
+
+Compute knee position: given hip H, pedal P, d = |P−H|, knee K at distance L1 from H along direction, bending forward (+x direction, toward front of bike). 
+
+K = H + L1*unit(P−H) rotated... standard: 
+- a = (L1² − L2² + d²) / (2d)
+- h = sqrt(L1² − a²)
+- K = H + a*unit(P−H) ± h*perp(unit(P−H))
+
+Choose the perpendicular side such that knee points forward (+x, toward front). Perp of unit vector (ux,uy) is (−uy, ux) or (uy, −ux). If P is below H (dy>0, since y grows downward... careful: SVG y increases downward). Hip at y=470, pedal at y up to 630 (below). Direction from hip to pedal mostly downward: u ≈ (small, +1). Perp options: (−uy, ux) ≈ (−1, 0) → points left (backward). (uy, −ux) ≈ (1, 0) → points right (forward). So knee = H + a*u + h*(uy, −ux)... wait let me recompute: u=(ux,uy). Perp1 = (−uy, ux). Perp2 = (uy, −ux). With u≈(0,1): Perp1=(−1,0) backward, Perp2=(1,0) forward. So knee forward uses K = H + a*u + h*(uy, −ux).
+
+Let me set up numbers. Hip: H = (425, 470). Hmm, but the bird tucked over the handlebars — its body is horizontal, chest at handlebars (around x=650, y~380-420). Hips at saddle (x~400, y~400?). If the bird is low/tucked, the body might be along a line from saddle (400, 390) to handlebars (660, 380), body horizontal at y≈370-400. Hips at (405, 400). Then hip→BB distance: (445,585): sqrt(40² + 185²) ≈ 189. Plus pedal 45 → 234 max leg. Too long relative to body. Real proportions: bird body length maybe 250px, legs ~230 would look stilt-like but for a cartoon tucked sprint it's fine-ish. Hmm.
+
+Alternative: raise the saddle/hip only slightly and accept somewhat long legs, or lower the saddle. Actually with a tucked sprint, riders' hips are over the saddle. Let's place hips at (410, 420). Hip→BB: (445,585): sqrt(35²+165²)=168.7. Max leg reach 213.7. With L1=110, L2=110 → max 220 ≥ 213.7 ✓, min reach fine.
+
+Hmm, but legs 110+110=220 vs body ~230 long: that's proportionally like a human on a bike. OK.
+
+But wait — the bird is tucked LOW over the handlebars. So its chest is near the bars, back horizontal, hips still at the saddle. Fine: body axis from hips (410, 420) slightly up to shoulders (620, 385) then neck extends to head over the bars at (700, 380) with bill pointing straight ahead (+x) at y≈380-390. Bill long orange pointing forward.
+
+Now the far leg (right leg, on the other side of the bike): should be drawn behind the frame, slightly darker to indicate depth. Both legs pedal opposite phases.
+
+Leg morphing keyframes: 8 keyframes per leg at 45° increments of crank angle. Pedal 1 (near side, left leg) at angle θ_i = i*45°, position P_i = BB + 45*(cosθ_i, sinθ_i). BB=(445,585).
+
+Wait — but SVG rotation for crank with from="0" to="360" rotates clockwise (positive angle in SVG rotates clockwise since y-down). At t=0 the near crank arm points +x (to the right, forward). So pedal 1 angle θ measured with cos/sin in SVG coords (y down): θ=0 → forward; θ=90° → pedal at bottom (585+45=630). Clockwise rotation: forward → bottom → back → top. That's correct pedaling direction for the bike moving right? Bike moves to the right; wheels rotate clockwise (top moves forward). Cranks also rotate clockwise. Yes ✓.
+
+Pedal 2 (far side) at θ + 180°.
+
+Compute pedal positions, BB=(445,585), r=45:
+
+θ=0°: (490, 585)
+θ=45°: (445+31.82, 585+31.82) = (476.8, 616.8)
+θ=90°: (445, 630)
+θ=135°: (413.2, 616.8)
+θ=180°: (400, 585)
+θ=225°: (413.2, 553.2)
+θ=270°: (445, 540)
+θ=315°: (476.8, 553.2)
+
+Hip H = (410, 420). L1 = L2 = 112 (max reach 224 ≥ max distance). Distance H→BB: sqrt(35² + 165²) = sqrt(1225+27225)= sqrt(28450)=168.7. Max pedal distance 168.7+45=213.7 < 224 ✓.
+
+Knee: a = (L1² − L2² + d²)/(2d) = d/2 (since L1=L2). h = sqrt(L1² − d²/4).
+
+For each pedal position compute d from H, u = (P−H)/d, knee K = H + (d/2)u + h*(uy, −ux). Hmm wait, check side: with u pointing downward (uy>0, ux small): perp (uy, −ux) ≈ (+, small) → forward. Good.
+
+Let me compute each keyframe. Actually, let me reduce work: choose 8 keyframes. Values must include the final = first for seamless loop (values list with 9 entries where last equals first, or use 8 with the animation wrapping? For `animate` on `d`, repeatCount indefinite: values list should end where it began for smoothness: provide 9 values).
+
+Let me compute:
+
+H = (410, 420). r=45.
+
+K1: θ=0: P=(490,585). ΔP−H = (80,165). d = sqrt(6400+27225)= sqrt(33625)=183.37. a=d/2=91.68. h= sqrt(112² − 91.68²) = sqrt(12544 − 8405.2) = sqrt(4138.8)=64.33. u=(0.4363, 0.8999). Knee = H + a*u + h*(uy,−ux) = (410 + 91.68*0.4363 + 64.33*0.8999, 420 + 91.68*0.8999 − 64.33*0.4363) = (410 + 40.0 + 57.9, 420 + 82.5 − 28.06) = (507.9, 474.4). Hmm knee at (508, 474)? Knee forward — yes that's toward the front. But knee at x=508 while pedal x=490: knee slightly forward of pedal, plausible.
+
+Path leg1 at θ=0: M 410 420 Q 508 474 490 585.
+
+K2: θ=45: P=(476.8, 616.8). Δ=(66.8, 196.8). d= sqrt(4462+38730)= sqrt(43192)=207.8. a=103.9. h=sqrt(12544−10795)=sqrt(1749)=41.8. u=(0.3215,0.9471). Knee=(410+103.9*0.3215+41.8*0.9471, 420+103.9*0.9471−41.8*0.3215)=(410+33.4+39.6, 420+98.4−13.4)=(483.0, 505.0). Path: M 410 420 Q 483 505 476.8 616.8.
+
+K3: θ=90: P=(445,630). Δ=(35,210). d=sqrt(1225+44100)=sqrt(45325)=212.9. a=106.45. h=sqrt(12544−11331)=sqrt(1213)=34.8. u=(0.1644,0.9864). Knee=(410+17.5+34.8*0.9864, 420+104.98−34.8*0.1644)=(410+17.5+34.3, 420+105.0−5.7)=(461.8, 519.3). Path: M 410 420 Q 461.8 519.3 445 630.
+
+K4: θ=135: P=(413.2,616.8). Δ=(3.2,196.8). d=sqrt(10.24+38730)=196.8. a=98.4. h=sqrt(12544−9682)=sqrt(2862)=53.5. u=(0.01626,0.99987). Knee=(410+1.6+53.5*0.99987, 420+98.39−53.5*0.01626)=(410+1.6+53.49, 420+98.4−0.87)=(465.1, 517.5). Hmm wait: knee y: 420 + a*uy − h*ux = 420 + 98.4*0.99987 − 53.5*0.01626 = 420+98.39−0.87=517.5. Knee x=410 + a*ux + h*uy = 410+1.6+53.49=465.1. Path: M 410 420 Q 465.1 517.5 413.2 616.8.
+
+Hmm interesting: at θ=135 (pedal back-bottom), knee still forward. OK.
+
+K5: θ=180: P=(400,585). Δ=(−10,165). d=sqrt(100+27225)=165.3. a=82.65. h=sqrt(12544−6831)=sqrt(5713)=75.6. u=(−0.0605,0.99817). Knee=(410+82.65*(−0.0605)+75.6*0.99817, 420+82.65*0.99817−75.6*(−0.0605))=(410−5.0+75.46, 420+82.5+4.57)=(480.5, 507.1). Path: M 410 420 Q 480.5 507.1 400 585.
+
+K6: θ=225: P=(413.2,553.2). Δ=(3.2,133.2). d=133.2. a=66.6. h=sqrt(12544−4436)=sqrt(8108)=90.0. u=(0.024,0.9997). Knee=(410+1.6+90.0*0.9997, 420+66.58−90.0*0.024)=(501.6+? wait: 410+1.6+89.97=501.57, 420+66.58−2.16=484.4). Path: M 410 420 Q 501.6 484.4 413.2 553.2.
+
+Hmm, knee at (501.6, 484.4) while pedal at (413.2, 553.2) — knee quite forward. That's the top-back of stroke; knee bent a lot. Plausible for high cadence.
+
+K7: θ=270: P=(445,540). Δ=(35,120). d=sqrt(1225+14400)=sqrt(15625)=125. a=62.5. h=sqrt(12544−3906)=sqrt(8638)=92.95. u=(0.28,0.96). Knee=(410+17.5+92.95*0.96, 420+60.0−92.95*0.28)=(410+17.5+89.2, 420+60−26.0)=(516.7, 454.0). Path: M 410 420 Q 516.7 454 445 540.
+
+K8: θ=315: P=(476.8,553.2). Δ=(66.8,133.2). d=sqrt(4462+17742)= sqrt(22204)=149.0. a=74.5. h=sqrt(12544−5550)=sqrt(6994)=83.6. u=(0.4483,0.8939). Knee=(410+33.4+83.6*0.8939, 420+66.6−83.6*0.4483)=(410+33.4+74.7, 420+66.6−37.5)=(518.1, 449.1). Path: M 410 420 Q 518.1 449.1 476.8 553.2.
+
+Then repeat K1.
+
+So near leg `d` values (9 keyframes):
+1. M410 420 Q507.9 474.4 490 585
+2. M410 420 Q483 505 476.8 616.8
+3. M410 420 Q461.8 519.3 445 630
+4. M410 420 Q465.1 517.5 413.2 616.8
+5. M410 420 Q480.5 507.1 400 585
+6. M410 420 Q501.6 484.4 413.2 553.2
+7. M410 420 Q516.7 454 445 540
+8. M410 420 Q518.1 449.1 476.8 553.2
+9. = 1.
+
+Far leg: same shapes but phase shifted by 180° (4 keyframes offset): far leg keyframe i uses near-leg keyframe i+4 (mod 8). Far leg starts at θ=180 (i.e., its pedal positions are the K5..K8,K1..K4 sequence).
+
+Far leg values:
+1. M410 420 Q480.5 507.1 400 585
+2. M410 420 Q501.6 484.4 413.2 553.2
+3. M410 420 Q516.7 454 445 540
+4. M410 420 Q518.1 449.1 476.8 553.2
+5. M410 420 Q507.9 474.4 490 585
+6. M410 420 Q483 505 476.8 616.8
+7. M410 420 Q461.8 519.3 445 630
+8. M410 420 Q465.1 517.5 413.2 616.8
+9. = 1.
+
+Hmm wait — but the far hip should be slightly offset (bird has two hips). For simplicity, same hip point but far leg drawn darker and behind. Slight x offset could be nice: far hip at (400, 425)? Then knee calcs change. Simpler: reuse same path values but apply a transform="translate(-8,6)" to the far leg group and slightly darker stroke, plus far foot on far pedal — but the far pedal positions are the counter-phase pedal positions which are exact (they're the same circle). Since far pedal follows the same circle offset 180°, and the leg path values are the same set shifted in phase, applying the whole far leg with a small translate keeps feet near pedals (off by the translate amount... which would misalign foot from pedal by (−8,6)). Alternatively, put the far foot inside the pedal's counter-rotating group so it sticks to the pedal, and just draw the far leg as the morphing path ending near the pedal — small mismatch of a few px is invisible if the foot covers the pedal. Hmm, actually feet: draw webbed feet attached at the pedal end of each leg path? If foot is separate, it must follow the pedal position — put each foot inside the pedal group (which counter-rotates), positioned at pedal center. Then leg path's endpoint coincides with pedal center at every keyframe ✓. Foot drawn in pedal group stays glued. 
+
+So structure:
+- Far leg path (dark orange, behind frame, behind body? The far leg should be behind the bike frame and body) with morph animation (phase 180).
+- Far pedal + far foot inside crank rotating group with counter-rotation. Far foot drawn dark orange.
+- Bike frame, wheels.
+- Crank group: rotating arms + pedals; near pedal contains near foot (orange webbed foot on top of pedal).
+- Near leg path drawn OVER the frame (near side), morphing with phase 0.
+
+Draw order (back to front):
+1. Background: sky gradient, distant simple hills/skyline? Keep simple: gradient sky, sun maybe, road.
+2. Speed lines / flying road markings.
+3. Far wheel? Both wheels same depth mostly; far leg behind frame. Order:
+   - far leg (behind everything of bike)
+   - far crank arm + far pedal + far foot — actually far crank arm is on the far side of frame: draw before frame. But our crank group is a single rotating group with both arms... Simplify: draw rotating crank group containing both arms and both pedals; split draw order by putting the far arm+pedal in a group placed before the frame, and near arm+pedal after frame. Two separate rotating groups with same animation — they'll stay in sync since both use same dur/begin. Both animate from 0 to 360; the far arm drawn pointing at 180° initially (line from center to (−45,0)) so its pedal is at (−45,0) → after rotation matches θ+180. Good: far group contains one arm drawn from (0,0) to (−45,0) and pedal at (−45,0).
+   - rear wheel, frame, front wheel+fork, handlebars, saddle.
+   - Bird body: body over frame. The bird sits on saddle, chest over handlebar. Body drawn after frame (near side). Near leg drawn after body? The near leg comes from the near hip (behind body edge?) — draw near leg after body so it's visible, with hip hidden under body.
+   - RTX 4090 strapped on back — card is huge, fans facing us. It's on the bird's back (upper side). Draw after body. Fans spin (rotate animation), "RTX 4090" label text, green glow (RTX green #76B900). Card tilted? For a tucked sprint, the card lies along the bird's back — roughly horizontal, maybe slight tilt. Fans face us means the card's face is toward the viewer — so we see the card as a rectangle (like it's mounted flat on the side facing us? "strapped to its back... Face the three spinning fans and the label toward us" — so we see the fan side of the card. In profile view of the bird, the card on its back would be seen edge-on... but the user wants fans facing us, so draw the card as a full rectangle hovering above/on the back, slightly rotated, like a backpack viewed from the side... no — fans facing us means the card's plane is parallel to the picture plane. So it's like a huge card strapped as a backpack but we see its back(face) toward us, i.e., the card face is toward camera. So draw a big rounded rectangle above the bird's back, with three circular fans, RTX 4090 text, green accents. Since we're seeing the "top" face of the card while the bird is in profile — physically odd but it's the requested fun. Slight rotation (-8°?) for dynamism. Add straps (orange straps) from card around bird's body.
+   - Green light catches feathers: add green rim-light strokes/highlights on the bird's back, wing top edges, head top — use green-tinted strokes/glow. Also a green glow filter around card. Also fan hubs glow green. Maybe subtle green radial gradient ellipse over the bird's back with low opacity — better to draw explicit green crescent highlights on back/feathers and green edge on card.
+4. Foreground speed lines.
+
+Feathers swept back in the wind: add some trailing feather shapes behind the tail/back with slight flutter animation (small rotate or path morph). Tail feathers streaming back (to the left) with animateTransform skew or small d morph. Also a few small feathers detaching? Keep it tasteful: 2-3 swept-back plumes on the tail with gentle wiggle.
+
+Head: white pelican head, small crest, eye with focused look, maybe an orange eye-ring. Bill long orange pointing straight ahead (+x), with throat pouch hanging below (visible sagging pouch — animate slight jiggle with wind? A subtle scaleY or path morph — maybe skip morphing, add slight wobble via animateTransform translate tiny). Pouch: from bottom of bill curving down and back to throat. Since tucked over bars, head is forward-low; pouch dangles below bill.
+
+The bill points straight ahead — horizontal. Head position: neck extends from body front (shoulders ~(620,390)) forward to head at (~720, 360)? Handlebars at (690,395). Bird tucked: head slightly above/beyond bars. Bill from (740, 365) extending forward to (860, 368)? Bill length ~110-120. Canvas width 1000 — bill tip at 870 ok.
+
+Wait, front wheel at x=690 with radius 95: front of wheel at 785. Bill would be above it — fine.
+
+RTX card: positioned over the back, center around (490, 250)? Bird's back line from hips (410,420) to shoulders (620,385). Card sits on top: card rect maybe 300 wide × 150 tall, centered (505, 265), rotated ~ -4°. "Absurdly large" — make it 320×170. With three fans Ø~70 each in a row, RTX 4090 text along the top edge or side, green stripe, PCIe bracket edge? The bracket (IO) would be on one end — add small detail. Fans: Founders card fans have hub with X pattern; blades — draw each fan as circle with several curved blades; animate rotation. Blade group rotating fast (0.15s per rev? that's 400 RPM visually spinning — fast). Use 0.2s. Add radial blur suggestion: overlay translucent ring.
+
+Green light on feathers: stroke highlights: along the back line, a green path with opacity 0.6-0.8, plus on wing edge, head crown, and tail feathers tips. Also green ambient ellipse glow behind the card (radial gradient green, opacity low).
+
+Wind/feathers: small white streaks (speed lines) moving left fast — animate translate x from 0 to -1000 looping with different durations; or animate x1/x2. Use groups of lines with animateTransform translate linear repeat, staggered. Road markings: dashed line at y~660 moving left: a group with dashes pattern animated via stroke-dashoffset! Simple: `<line x1=-1000 x2=1000 y=660 stroke-dasharray="80 60" >` with animate stroke-dashoffset from 0 to 140 (period) repeat indefinite → dashes move left. Speed: dashoffset rate: to look fast, move ~600px/s: dash cycle 140 → dur = 140/600 ≈ 0.23s. Hmm that's very fast flicker; maybe 0.35s. Also side lane edge lines: solid lines static (they're continuous, motion invisible) — could add cracks/patches moving: small rectangles on road translating left with animateTransform, looping. Also dashes at road edge? Road markings flying past: center dashed line + some transverse "chevrons"? Keep: dashed center line + a few small patches/pebbles translating left.
+
+Also road itself: slightly textured with a moving darker gradient? Keep simple.
+
+Wheels spin: spokes group rotate 360° dur ~0.28s. Spokes: 8-12 lines. At high speed, also add blur ring: circle stroke with low opacity. Hub: small circle. Also valve dot for realism.
+
+Wheel rotation direction: clockwise for moving right ✓ (from 0 to 360 positive = clockwise in SVG).
+
+Ground contact shadow: ellipse under bike, dark translucent.
+
+Kick up small dust puffs behind rear wheel? Maybe a couple small circles animating outward-left and fading. Nice touch: two dust puffs with animate on cx/cy/opacity/r repeat with begin offsets. Keep subtle.
+
+Bird details:
+- Body: white ellipse-ish path from hips to chest, tucked horizontal. Body path: start at tail (380, 405) up over back to shoulder (610, 375), down chest to (660, 420), bottom toward belly (480, 445) back to tail. Use smooth path. Fill white with subtle gray shading (linear gradient top-lit). 
+- Wing: folded wing on the body side — a lighter/gray-white shape with a few feather lines swept back, drawn over body. Wing tip feathers pointing back-left (swept by wind): a few pointed plumes at rear extending beyond tail, with slight flutter.
+- Tail: short white tail with wind-swept long feathers streaming back-left.
+- Neck: pelicans tuck neck in S; head low over bars: neck from shoulders (610, 380) forward to head (700, 360) with slight S curve. White.
+- Head: circle-ish at (705, 355) r~22. Eye at (712, 348) small black with white glint; focused brow line.
+- Bill: long orange: upper bill from (720, 358) to tip (855, 352)? Straight ahead — horizontal: upper mandible from base (718, 352) to tip (858, 356), slightly tapering, with a hook at tip (pelicans have a small hook). Lower mandible + pouch: from tip back under to throat at (700, 375), pouch sagging down to y~400. Pouch: orange-yellow, slightly translucent? Draw as path filled with orange gradient. Pouch visible ✓. Slight pouch wobble: animate a small d morph or skewY tiny — I'll add a gentle scaleY oscillation via animateTransform on pouch group (values 1;1.04;1 dur 0.5s) around its top — transform-origin issue with SMIL: animateTransform scale scales about origin; combine translate trick is messy. Simpler: skip wobble or do tiny rotate oscillation on the pouch around base point using rotate with center: animateTransform type=rotate values "0 715 355; 1.5 715 355; 0 715 355; -1 715 355; 0 715 355" dur 0.8s. That wobbles pouch+lower bill slightly — could look like wind flutter. Nice subtle touch. But lower bill wobbling vs upper static might look odd; keep amplitude tiny (1°).
+
+Head/bobbing: subtle head bob synced with pedaling? Maybe tiny translate oscillation on whole bird (bob up-down 2px, 0.3s) to convey effort. Apply to bird group (body+head+card? card strapped to back should bob with body). But legs' hip anchor must bob too or legs detach visually — legs attach at hip (410,420) which is on body; if body bobs ±2px, leg path hip start would mismatch by 2px — hardly noticeable? It would show as gap at hip — but hip is covered by body/tail feathers, since leg path starts inside the body silhouette. If I start leg paths at (410,420) inside body, a 2px bob keeps them inside. OK: bob the body+head+card group by translate 0,-2.5 amplitude dur 0.32s. Hmm, but the card bobs with body while green glow stays — fine, glow can bob too (it's attached). Keep bob subtle (2px) — or skip bob to reduce risk. I'll include a very subtle bob; it adds life. Actually let me bob the bird group including wing and tail feathers, NOT the legs (they're separate). Legs start under the body so overlap hides seam. Good.
+
+Body gradient: white with faint cool gray shading bottom, plus green tint on top (green light catches feathers) — I'll add explicit green rim highlight paths instead, plus maybe soft green top gradient in body fill (from #f8faf8 top to #d8dcd8 bottom?) Actually light from above/front; green rim light from the card above-behind? Card is on the back, glowing green — so green light hits the back and top of head, and the upper wing. Add:
+- Path along back top edge: stroke #7CFC00-ish (use #86e302 / RTX green #76B900) width 4, opacity .85, with blur filter (feGaussianBlur) for glow. Multiple: back, head crown, upper bill base, tail plume tops, wing top.
+
+Filters: define `<filter id="glow">` with feGaussianBlur stdDeviation 3 + feMerge. Use on green highlights and fan hubs. Also a big soft green radial gradient ellipse behind card.
+
+RTX card details:
+- Outer rounded rect: dark gunmetal (#1a1d21 / #22262b) with slight gradient, border stroke #3a3f45. Size 330×160, rx 14. Rotated -6° centered near (500, 255).
+- Green edge light: top edge thin line #76B900 glow.
+- Three fans: circles r≈52 at evenly spaced centers. Fan: outer ring (#2c3138 stroke), blades: 7-9 curved blades (path) in dark gray with slight green tint edges; hub circle with green glowing dot / "X" logo-ish. Blades group rotates dur 0.18s. Add translucent radial "motion" overlay.
+- Label "RTX 4090": white bold text. Also add "GEFORCE" small above? Keep "RTX 4090" prominent. Font-family: Arial, sans-serif; italic maybe for speed. Place along bottom edge of card or side. On real Founders Edition, "RTX 4090" is on the side edge; here facing us: put text on top-left of card face plus small GEFORCE RTX branding. I'll put "GEFORCE RTX" small green + "4090" big white. User asked “RTX 4090” label — include exactly "RTX 4090" text.
+- Straps: two orange straps from card bottom edge down around bird body: simple thick lines from card underside to under belly, with buckle. Draw straps BEFORE card (behind card) going over body? Straps wrap the bird: visible segments over the back sides. Simplify: two strap lines from card bottom corners down to belly, drawn over body but under card? Over the back under card edge. Draw straps after body, before card. With small buckle rects. Straps should also bob with bird... they connect card (bobs) to body (bobs) — put straps inside bird bob group, card also inside bob group. But card is huge and may visually dominate; the bob applies to both consistently. ✓.
+
+Wait ordering with bob: bird group (body, wing, tail, neck, head, bill, pouch, green rim highlights, straps, card, fans). Legs and bike not in bob group. Feet are in pedal groups (not bobbing) — feet meet leg endpoints at pedals — unaffected by bob since legs' far endpoints at pedals are fixed... but leg paths' hip start (410,420) doesn't bob while body bobs — hip area covered by body which moves ±2px — the leg start point could poke out at extreme? Leg start inside body by ~15px margin, bob 2.5px — safe.
+
+Also the pelican sits on saddle: saddle at (390, 358)? Hip at (410,420) — hmm, hips should be ON the saddle. Saddle top at y≈365, hip center at 420 is below saddle top?! Recheck geometry: seat cluster at (395,395), seat post up to saddle at (385, 360). If hips at (410,420), the bird's hips are below the saddle — wrong. Fix: raise hips to sit on saddle: hip point (400, 385)? Then legs longer: hip→BB distance: (445,585): sqrt(45²+200²)=205.5; +45 pedal = 250.5 max. L1=L2=128 (max 256 ✓). Recompute all keyframes... heavy but let's do it. Alternatively lower the saddle/seat: make the frame smaller relative to bird? Let's instead move saddle: seat cluster (400, 400), saddle at (392, 372), hip at (402, 380) (sitting on saddle, hip center ~8px above saddle top). Hip→BB: Δ=(43, 205) → d= sqrt(1849+42025)= sqrt(43874)=209.5. Max reach 254.5. Legs L1=L2=130 → 260 ✓. Min reach: min distance hip→pedal = 209.5−45=164.5 ≥ |L1−L2|=0 ✓. Leg total 260 vs body ~230: longish but bike-appropriate.
+
+Hmm wait, but with tucked posture the rider's hips are on the saddle. Fine.
+
+Recompute knee keyframes with H=(402,380), L1=L2=130, r=45, BB=(445,585):
+
+Pedal positions same as before (BB 445,585, r45):
+P0 (490,585); P1 (476.8,616.8); P2 (445,630); P3 (413.2,616.8); P4 (400,585); P5 (413.2,553.2); P6 (445,540); P7 (476.8,553.2).
+
+a = d/2 (equal lengths), h = sqrt(130² − (d/2)²) = sqrt(16900 − d²/4).
+
+KF0: P=(490,585). Δ=(88,205). d=sqrt(7744+42025)=sqrt(49769)=223.1. a=111.55. h=sqrt(16900−12434)=sqrt(4466)=66.8. u=(0.3944,0.9189). Knee = H + a*u + h*(uy, −ux):
+Kx = 402 + 111.55*0.3944 + 66.8*0.9189 = 402 + 43.99 + 61.38 = 507.4
+Ky = 380 + 111.55*0.9189 − 66.8*0.3944 = 380 + 102.5 − 26.35 = 456.2
+Path: M402 380 Q507.4 456.2 490 585
+
+KF1: P=(476.8,616.8). Δ=(74.8,236.8). d=sqrt(5595+56074)=sqrt(61669)=248.3. a=124.2. h=sqrt(16900−15406)=sqrt(1494)=38.7. u=(0.3013,0.9535).
+Kx=402+124.2*0.3013+38.7*0.9535=402+37.4+36.9=476.3
+Ky=380+124.2*0.9535−38.7*0.3013=380+118.4−11.7=486.7
+Path: M402 380 Q476.3 486.7 476.8 616.8
+
+KF2: P=(445,630). Δ=(43,250). d=sqrt(1849+62500)=sqrt(64349)=253.7. a=126.85. h=sqrt(16900−16067)=sqrt(833)=28.9. u=(0.1695,0.9855).
+Kx=402+126.85*0.1695+28.9*0.9855=402+21.5+28.5=452.0
+Ky=380+126.85*0.9855−28.9*0.1695=380+125.0−4.9=500.1
+Path: M402 380 Q452 500.1 445 630
+
+KF3: P=(413.2,616.8). Δ=(11.2,236.8). d=sqrt(125+56074)=sqrt(56199)=237.1. a=118.5. h=sqrt(16900−14042)=sqrt(2858)=53.5. u=(0.0472,0.9989).
+Kx=402+118.5*0.0472+53.5*0.9989=402+5.6+53.4=461.0
+Ky=380+118.5*0.9989−53.5*0.0472=380+118.4−2.5=495.9
+Path: M402 380 Q461 495.9 413.2 616.8
+
+KF4: P=(400,585). Δ=(−2,205). d=sqrt(4+42025)=205.1. a=102.5. h=sqrt(16900−10507)=sqrt(6393)=79.96≈80.0. u=(−0.00975,0.99995).
+Kx=402+102.5*(−0.00975)+80*0.99995=402−1.0+80.0=481.0
+Ky=380+102.5*0.99995−80*(−0.00975)=380+102.5+0.78=483.3
+Path: M402 380 Q481 483.3 400 585
+
+KF5: P=(413.2,553.2). Δ=(11.2,173.2). d=sqrt(125+29998)=sqrt(30123)=173.6. a=86.8. h=sqrt(16900−7524)=sqrt(9376)=96.8. u=(0.0645,0.9979).
+Kx=402+86.8*0.0645+96.8*0.9979=402+5.6+96.6=504.2
+Ky=380+86.8*0.9979−96.8*0.0645=380+86.6−6.2=460.4
+Path: M402 380 Q504.2 460.4 413.2 553.2
+
+KF6: P=(445,540). Δ=(43,160). d=sqrt(1849+25600)=sqrt(27449)=165.7. a=82.85. h=sqrt(16900−6864)=sqrt(10036)=100.2. u=(0.2595,0.9657).
+Kx=402+82.85*0.2595+100.2*0.9657=402+21.5+96.8=520.3
+Ky=380+82.85*0.9657−100.2*0.2595=380+80.0−26.0=434.0
+Path: M402 380 Q520.3 434 445 540
+
+KF7: P=(476.8,553.2). Δ=(74.8,173.2). d=sqrt(5595+29998)=sqrt(35593)=188.7. a=94.3. h=sqrt(16900−8893)=sqrt(8007)=89.5. u=(0.3964,0.9181).
+Kx=402+94.3*0.3964+89.5*0.9181=402+37.4+82.2=521.6
+Ky=380+94.3*0.9181−89.5*0.3964=380+86.6−35.5=431.1
+Path: M402 380 Q521.6 431.1 476.8 553.2
+
+KF8 = KF0.
+
+Near leg values (phase 0, starts θ=0):
+1. M402 380 Q507.4 456.2 490 585
+2. M402 380 Q476.3 486.7 476.8 616.8
+3. M402 380 Q452 500.1 445 630
+4. M402 380 Q461 495.9 413.2 616.8
+5. M402 380 Q481 483.3 400 585
+6. M402 380 Q504.2 460.4 413.2 553.2
+7. M402 380 Q520.3 434 445 540
+8. M402 380 Q521.6 431.1 476.8 553.2
+9 = 1.
+
+Far leg (phase 180): start at KF4:
+1. M402 380 Q481 483.3 400 585
+2. M402 380 Q504.2 460.4 413.2 553.2
+3. M402 380 Q520.3 434 445 540
+4. M402 380 Q521.6 431.1 476.8 553.2
+5. M402 380 Q507.4 456.2 490 585
+6. M402 380 Q476.3 486.7 476.8 616.8
+7. M402 380 Q452 500.1 445 630
+8. M402 380 Q461 495.9 413.2 616.8
+9 = 1.
+
+Both legs share hip (402,380) — offset far leg visually with slight translate(-6,4) and darker color? If translated, foot misses pedal by ~7px — foot is drawn in pedal group at pedal center though! If feet are in pedal groups, and leg endpoints at pedal centers exactly, then translating far leg misaligns leg endpoint from foot by (−6,4) — barely noticeable? The foot shape is ~26px; 7px offset noticeable-ish. Alternative: offset the far leg path values by adjusting start point to (396,386) and keep pedal endpoints — the knee positions could stay same; slight change in thigh length (~7px) invisible. So far leg values: M396 386 Q(same knee) (same pedal). Thigh segment lengthens/shortens by ~7 — fine.
+
+Far leg values with hip (396,386):
+1. M396 386 Q481 483.3 400 585
+2. M396 386 Q504.2 460.4 413.2 553.2
+3. M396 386 Q520.3 434 445 540
+4. M396 386 Q521.6 431.1 476.8 553.2
+5. M396 386 Q507.4 456.2 490 585
+6. M396 386 Q476.3 486.7 476.8 616.8
+7. M396 386 Q452 500.1 445 630
+8. M396 386 Q461 495.9 413.2 616.8
+9 = 1.
+
+Feet: webbed feet — triangle-ish webbed shape with three toes, pointing forward-down on pedal. Foot in pedal counter-rotating group at pedal origin: shape like path M -2 0 L 20 -2 L 24 4 L 6 10 L -6 8 Z with web notches; ankle connection up-back to leg end. Draw foot rotated slightly (toes forward). Since pedal stays level, foot level on pedal ✓. Far foot darker.
+
+Foot shape (pointing +x): 
+`M -10 -8 C -2 -10 6 -10 12 -6 L 26 -4 L 27 2 L 12 6 C 4 10 -6 9 -12 5 Z` plus web lines. Simpler: polygon: M-12 -6 L 14 -7 L 28 0 L 12 8 L -12 6 Z with webbing arcs between toe points: draw toes: three toe tips at (28,0),(20,6),(16,-4)? Let me design: webbed foot fan: ankle at (-10,0), toes fan forward: tip1 (28,-3), tip2 (26,4), web curve between. Path:
+`M -10 -6 Q 8 -8 26 -4 Q 27 0 26 3 Q 8 8 -10 6 Z` — a fan triangle-ish. Add two notch lines from (-6,0) to (22,-2) and (22,2)? Keep it simple with 2 stroke lines for toe separations. Fill orange (#f59e0b-ish matching bill? Pelican feet are darker orange/gray). Use #e8821e with darker stroke.
+
+Leg stroke color: orange (#e8821e) with width 13 round caps for near leg; far leg #b5661a darker, width 13.
+
+Bike colors: classic — frame crimson red? Or teal? "Classic diamond-frame" — color choice free. RTX green theme + orange bill: pick a deep blue frame (#1e5aa8) or classic red (#d0342c). I'll go with a rich red frame (#c9271e→ gradient) with white/silver accents, black tires, silver rims.
+
+Saddle & bars: black/brown saddle, black drop bars with tape.
+
+Wheels: tire: circle stroke #1b1b1b width 16 (r=95 → tire outer 103); rim: circle r=80 stroke #cfd4da width 6; spokes: lines from hub to rim; hub circle r=7 #444. Spokes group: 12 spokes (every 30°) — with rotation animation. Also second spoke set slightly offset lighter for depth? Keep 12. Blur disc: circle r=78 fill none stroke #dfe3e8 opacity 0.18 width 30 (suggests blur ring), plus inner faint disc fill rgba? Add `<circle r="60" fill="url(#spinGrad)" opacity="0.25">`? A radial gradient disc with faint silver to transparent to suggest spin blur. Plus 2-3 arc "motion streaks" rotating with the spokes but as thicker translucent arcs — nice: arcs (path A) with stroke opacity .25 width 8, rotating at spoke speed.
+
+Rotation speed: dur 0.22s per wheel rev. Crank: 0.55s? For sprint, cadence high: crank 0.5s per rev = 120 RPM. Ratio wheel:crank = 0.5/0.22 → wheel ~2.3× crank speed — plausible (53×11). Good.
+
+Chain: line from chainring (BB, r≈22) to rear hub sprocket (r≈9): two lines (top & bottom runs) — static (chain moves too fast to see; could dash-animate subtle). Add chainring circle at BB with teeth? Simple: circle r=20 stroke #333 width 5 + small circle. Chain: top line from (445,565) to (270,548)?? Rear hub at (270,555). Chain top run: from (445, 565)?? Chainring top at (445, 585−20=565); rear cog top at (270, 555−9=546). Line (445,565)→(270,546). Bottom run: (445,605)→(270,564). Stroke #3a3a3a width 3.5, dasharray 6 4 with dashoffset animate for motion (dur 0.12s offset 10) — chain zips. Direction: top run moves backward (toward rear? no—top run moves forward? For pedaling forward, top chain run moves forward?? Chain top run moves toward the chainring? Pedaling clockwise (viewed from right side, bike moving right): chainring rotates clockwise, pulling chain from top? The top run moves rearward→no: clockwise chainring at top moves in +x (forward)... point at top of chainring moving clockwise goes toward +x (front). So top chain run moves toward the FRONT? Hmm: clockwise rotation: top point moves right (+x, toward front). So chain on top moves from rear cog toward chainring?? Wait the chain wraps: top run connects cog top to ring top. If ring top moves +x... the chain is being pulled by the ring; ring drives chain: top run moves forward (+x)?? Hmm, actually when cycling, the top chain run moves FORWARD (toward chainring? no...). Let me think: rear cog driven by chain. Chainring pushes chain. Top run: chainring rotating clockwise (from our view, bike facing right): at the top of the ring, tangential velocity points +x (forward). So the ring pulls the top run toward the front?? That would push chain into the front... no wait — the chain wraps around the ring: chain coming off the top of the ring goes to the rear cog top. If ring surface at top moves +x (toward front), chain at top run moves... The ring's topmost point moves forward, carrying chain with it? The chain on top run moves at ring's top tangential speed in +x?? That means top run moves toward the FRONT, i.e., from cog toward ring — that's wrong physically: the ring pulls the chain via the bottom? Hmm, let me re-think: pedaling forward, the chainring rotates clockwise when viewed from the right side (driveside, bike moving right). Chain top run: connects ring top to cog top. The ring, rotating clockwise, moves its right side down, top moves right... At the top of the ring, velocity is +x. The chain leaves the ring at the top-rear tangent point moving toward the cog. The chain in the top run moves from ring toward cog?? Velocity of chain = velocity of ring at tangent. Tangent point at top of ring: velocity +x (forward). But the top run goes from ring (front) backward to cog (rear). If chain moves +x (forward), it moves from cog toward ring?? That can't be — the chain must circulate: clockwise circulation as seen from the side: top run moves forward? Let's trace chain circulation: it circulates in the same rotational sense as the ring: clockwise. Going clockwise around the loop: along the top run from rear (cog) to front (ring)! Yes: clockwise loop: top run moves rear→front?? Hmm, clockwise when viewed with x right, y down: clockwise means top goes right. So top run: moving right = toward front = from cog to ring. Wait that seems wrong intuitively — when I pedal, top chain run moves... imagine rear wheel chain: the chain is pulled by the chainring at the top? The ring pulls the chain at the tangency where chain engages: chain wraps the front of the ring: incoming chain (from top run) wraps over the top of ring? Actually chain wraps around the TOP of the chainring? The chain comes from the cog's top, goes to the ring's top, wraps around the FRONT-DOWN of the ring? Chain wraps around chainring from top going forward-down-around the front? For a clockwise-rotating ring: chain engages at the top and exits at the bottom. At the engagement (top), ring moves +x — chain top run must move toward the ring, i.e., +x: from cog to ring. Hmm, but that contradicts intuition that the chain is "pulled from the top" — the ring's top surface moving forward pulls the chain forward, feeding chain from the top run INTO the wrap at the top? Chain wraps over the top-front of the ring: as ring rotates clockwise, chain is carried from top around front to bottom, then bottom run moves backward (−x) toward the cog, wraps under cog (counterclockwise around cog... cog also rotates clockwise: chain wraps around bottom-back of cog). So circulation: top run: cog→ring moving forward(+x)? Hmm wait, that means at the rear cog, chain leaves the top toward the front. And bottom run moves ring→cog, i.e., backward (−x). Let me just double check with the rear cog: cog rotates clockwise: its bottom point moves −x (backward). Chain wraps around the bottom of the cog? For a clockwise cog driven by chain: the chain wraps the cog on the... The bottom run connects ring bottom to cog bottom; at the cog bottom, chain velocity −x matches cog bottom velocity −x ✓. So bottom run moves backward, top run moves forward?? Both runs move... top run +x, bottom run −x: circulation is clockwise overall (top rightward, bottom leftward) — hmm, that's circulation going: top: cog→ring (+x, toward front), then down around ring front, bottom: ring→cog (−x), around cog bottom back up to top. As a loop: top run rightward, ring side downward, bottom run leftward, cog side upward = clockwise ✓ consistent. Hmm, wait — but this means the chain circulates clockwise, same as ring. And the top run moves toward the front?? When I picture a cyclist, the top chain run... the chainring pulls the chain from the BOTTOM? No — derailleur bikes: the chain wraps the top of the cassette and the top of the chainring... ugh. Physical: The chainring drives: it pulls the chain that's wrapped on it. The wrapped section is on the front-bottom? For clockwise rotation, chain wraps from the top around the front to the bottom. The chain entering the wrap at the top comes from the top run (from the cog). So top run: cog → ring, moving forward. Yes, I'm confident: top run moves FORWARD (toward chainring)? Hmm, hold on, actually no! Think of a real bike: the chain top run is TIGHT (drive side, upper). The chainring pulls the top run?? The tight upper span is pulled by the ring, meaning the ring pulls chain toward itself from the top? The ring rotating clockwise: at the top tangency, ring surface moves forward. The chain there moves forward, away from the cog toward the ring. So the ring drags chain forward along the top, then it wraps around the front of the ring down to the bottom, and returns along the bottom (slack run, derailleur) moving backward. Yes! Top run moves forward (rear→front), bottom run moves backward (front→rear). OK so dashoffset animation direction: for top line from (445,565) to (270,546) (drawn front→rear), dashes should move toward front: dashoffset decreasing? For a line drawn from x=445 to x=270, dash pattern moves in the direction of decreasing offset... stroke-dashoffset increasing shifts dashes backward along path direction (dashes appear to move toward the start point? Increasing dashoffset moves the pattern against the path direction — the pattern shifts so dashes appear to move toward path start). Honestly, at 0.1s per cycle nobody can tell direction. I'll animate dashoffset by one period per 0.15s; fine.
+
+Chainring: circle at BB r=21 fill none stroke #2b2b2b width 5 + teeth? Add dashed circle for teeth look: stroke-dasharray 3 3 width 7. And crank arms on top.
+
+Bike frame drawing: use stroke-based paths:
+- Main triangle: path M445 585 L400 402 L652 408 M445 585 L662 432 — draw as multiple lines with round caps, width 10, color frame red, with subtle darker outline? Simpler: single strokes width 9, plus a lighter highlight width 3 offset? Keep clean: width 9 stroke #d0342c... maybe gradient stroke not needed.
+
+Frame points final:
+- BB: (445, 585)
+- Seat cluster: (400, 402)
+- Head tube top: (650, 402); head tube bottom: (664, 442)
+- Fork: from (664,442) to front axle (690, 555): slight curve: Q 685 505 690 555.
+- Seat stay: (400,402)→(272,556). Chain stay: (445,585)→(272,556).
+- Seat post: (400,402)→(394,372). Saddle: path at (394,368): saddle shape M 362 372 Q 392 356 424 368 Q 394 380 362 372 Z — a sleek saddle, dark.
+- Stem: (650,402)→(676,398). Handlebar drop: from (676,398): path M 676 398 C 706 396 712 414 700 434 C 694 442 684 442 680 436 — drop bar hook. Stroke #222 width 7 round. Bar tape color maybe orange accent? Nice: orange bar tape matching bill: lower hook portion stroke #e8821e.
+- Head tube: line (650,402)→(664,442) width 10.
+
+Bird posture: hips on saddle (402,380)... saddle top at ~368; hip center at 380 with body radius ~40: body bottom edge at ~420 — body would overlap saddle/frame — fine, it's sitting: the belly dips below saddle line? Body ellipse center (510, 400) rx 115 ry 48 rotated slightly? Let me shape body with a path for a tucked bird:
+
+Body outline path (drawn in bird bob group):
+Start tail point (378, 400) — back rises: C (420, 362) (500, 352) (580, 360) — to shoulders (610, 366): then neck front: C (630, 370) (645, 378) (655, 390) — chest curves down: C (668, 412) (660, 432) (640, 438) — belly: C (560, 452) (460, 448) (410, 430) — back to tail: C (390, 422) (380, 412) (378, 400) Z.
+
+Hmm, the chest at (655,390)-(660,430) is near the head tube (650,402-664,442) — bird's chest in front of head tube, tucked over bars ✓. Belly bottom at y≈450, above top tube (y≈402-408)? Belly at 450 is BELOW top tube y=408 — body hangs over/past the top tube — visually the body drapes over the frame. Since bird drawn after frame, body covers top tube midsection — fine, natural (rider's body occludes frame partially). But it might look like sitting inside frame — typical cartoon. OK.
+
+Wing: on body side, swept-back pointed wing: path from shoulder (560, 372) sweeping back to wing tip (415, 402)? Feathers swept back: wing tip points back-left beyond tail. Wing shape: M 585 368 C 540 360 470 368 430 392 C 470 396 520 402 560 408 C 585 400 596 384 585 368 Z — plus primary feather lines. Make wing slightly gray-white (#f2f4f5) with stroke #c9ced4, few feather strokes swept back. Wing tip extends past tail to the left with 2-3 long pointed primaries: at (400-430, 395-410) pointing back-left, fluttering: small rotate oscillation on primaries group (rotate around (470, 395), values 0;3;0;-2;0, dur 0.5s).
+
+Tail feathers: at tail (378,400): 3 streaming plumes going back-left: paths like M 385 398 C 350 394 320 390 295 392 (thin tapered shapes). With flutter.
+
+Neck & head: neck from body front top (612, 366) curving to head (695, 352): path outline: M 600 356 C 640 342 668 340 690 344 (top of neck) ... draw neck+head as one filled shape: 
+
+Head center ~ (700, 352), r 20. Bill from (712, 350) to (852, 346)? Bill pointing straight ahead: slight downward? "points straight ahead" — horizontal. Upper bill: path M 710 344 L 852 348 Q 858 350 852 354 L 712 356 Z — a long tapering wedge, orange gradient. Slight hook at tip: small curve down at tip: Q 856 356 850 358. Pelican bill: long, straight top with slight hook. Lower bill/pouch: M 712 356 L 848 354 Q 850 360 846 362 C 800 368 760 380 735 392 C 720 398 710 392 708 378 Q 706 364 712 356 Z — pouch sagging to y~398 under jaw. Pouch fill orange-yellow gradient (#f7a03c→#e07b12).
+
+Wait — pouch hangs from lower mandible between throat and bill tip. The sag: deepest near mid-bill or throat. My path: from bill tip (848,354) curving down-back to (735,392) then to throat (708,378). Deepest around x=760, y≈385. OK.
+
+Nostril line on upper bill, bill tip hook, and a subtle smile line where pouch meets.
+
+Eye: at (706, 342): black circle r 3.5 + white glint r1.2; focused brow: short dark line above eye angled. Pelicans have bare skin around eye — small yellow-orange patch around eye: circle r 5.5 fill #ffd28a behind eye? Nice detail.
+
+Head crest: white pelicans have shaggy crest at back of head — small spiky plumes at (688, 338) swept back: 2-3 short strokes. 
+
+Green rim light on: back top edge (path along back), head crown, neck top, wing top edge, tail plume tops. Use stroke #86e302 / #9dff00 with glow filter, opacity .8, width 3.5, round caps, drawn after body parts. Also faint green fill gradient at top of body? Optional: add linear gradient body fill: from #ffffff to #dfe4e2, and separately green tint overlay path along back with opacity 0.25 fill.
+
+RTX card placement: bird back line from (420,362) to (580,360) at y≈355-365. Card centered at (500, 250), size 330×165 → card bottom edge at y≈332 (overlapping back slightly? bottom at 332 vs back top 352 — gap of 20; straps cover). Card rotated −5° (front tilted up? For aerodynamics, card aligned with wind flow, slightly nose-up? The bird is tucked; wind flows back; card flat on back — rotate −4° (right side slightly up) to align with back slope? Back slope from (420,362) to (580,360): nearly flat. I'll rotate −3°.
+
+Card group: translate(500,255) rotate(-3):
+- rect x=-165 y=-82 w=330 h=164 rx=16 fill url(#cardGrad) stroke #000? Use dark gradient #262b31→#14171b, stroke #3d444c width 2. Outer subtle green edge glow: another rect stroke #76B900 opacity .5 width 1.5 with blur? Add top-edge green line: line x1=-150 x2=150 y=-74 stroke #76B900 width 3 opacity .9 filter glow.
+- Three fans at x=-102, 0, 102, y=2? Center fans vertically at y=+4 (leaving top space for text? Text on top area? Founders card has fans full face and text at side. Put fans centered y=0, r=48: top of fan y=-48; label "RTX 4090" along bottom area y=+58? Card height 164 → half 82; fan r 48 with y=0: spans -48..48; bottom band 48..82 (34px) for text. Top band -82..-48 for GEFORCE text small. 
+
+Hmm wait: "RTX 4090" label should be clearly readable — bottom band 34px tall, font-size 26 bold — fine.
+
+Fan construction (each): 
+- outer ring: circle r=48 fill #0d0f12 stroke #454c55 width 3; inner bezel: circle r=44 stroke #2a2f36 width 8? 
+- blades group rotating: 9 blades: each blade path from hub: use `<path d="M0 -14 Q 26 -22 34 -2 Q 20 -8 6 -6 Z"` rotated by 40° increments. Blade fill #39414b, stroke #565f6a width1. Simpler blade: `M 0 0 Q 30 -14 40 6 Q 22 2 8 10 Z` rotated i*40. Blades within r44: max radius 40 ✓.
+- hub: circle r=13 fill #14181d stroke #565f6a; glowing green center dot r=4 fill #76B900 filter glow (animate opacity 0.7;1;0.7 dur 1.2s).
+- motion overlay: circle r=40 fill none stroke rgba(120,130,140,0.15) width 10? Or radial gradient disc over blades: circle r=44 fill url(#fanSheen) with slight transparency — static overlay suggests blur. Also add two thin arc streaks rotating fast with blades group? The blades already rotate at 0.18s — plenty.
+- Each fan rotates dur 0.18s? All same phase fine; stagger begin slightly (-0.06s each) for organic look. Use begin="0s"/"-0.06s"/"-0.12s" — negative begin works in SMIL ✓.
+
+Text: `<text x="0" y="70" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="26" fill="#eef2f5" letter-spacing="2">RTX 4090</text>` plus small green "GEFORCE" at top: y=-60 font-size 13 fill #76B900 letter-spacing 6. Also tiny "NVIDIA" ? Keep GEFORCE.
+
+IO bracket detail: at left end of card? Real card bracket on side; add small silver detail at right end: rect at x=165.. skip or small "4090" silver badge? Keep clean.
+
+Straps: from card bottom (-120, 82) and (120, 82) down around body: lines in absolute coords after rotation... easier: draw straps in bird group in absolute coordinates BEFORE card group: strap1: path M 420 300 C 415 340 408 372 402 396 L 402 440? Wrap under belly: belly bottom ~448. Strap from card underside to under belly and back: draw as thick band: path M 428 318 L 418 452 width 14 color #e8821e? Straps orange (#ff7a1a) with darker edge, going from card bottom edge down over the body side to below belly (implying wrapping around). Two straps at x≈425 and x≈575. Under belly they'd continue — just fade/end at belly outline (y≈450). Add small buckle: rect 16×10 at (418, 440) silver. Since straps under card: draw straps first, then card covers top ends ✓. Also strap slight angle: card bottom at y≈332 (unrotated coords ~ 500±120, 332). Strap1 from (425, 336) to (415, 452). Strap2 from (570, 336) to (578, 448). Both width 13, fill via stroke #f27315, with stroke-linecap butt; add inner darker line width 4 #b4531a? And a highlight line width 3 #ffb066.
+
+Green glow behind card: ellipse cx 500 cy 255 rx 210 ry 120 fill url(#greenGlow radial) opacity .5 — behind card, in front of bird? The glow "catches feathers" — place glow between bird and card (after body, before card) so it tints the back. Radial gradient: #76B900 opacity .35 center → transparent.
+
+Also green rim highlights on feathers (after body before/after card): draw after body & wing & head & tail, before card: paths:
+- Back: M 400 372 C 440 356 520 350 590 360 stroke green width 3 opacity .8 filter glow.
+- Head crown: M 682 336 C 692 330 702 330 710 334.
+- Neck top: M 604 358 C 630 344 660 340 684 342.
+- Wing top: M 560 366 C 520 358 470 362 436 384.
+- Tail plumes: M 380 396 C 350 390 320 388 296 391.
+All with filter="url(#glow)" — filters on many elements may be heavy but OK.
+
+Also fan spokes on wheels: green hub light? The bike could get green underglow — skip, keep restrained.
+
+Background:
+- Sky: linear gradient #dfe9f3 top? Sprint at dusk with green tint? Keep simple: light sky: gradient from #eef4f8 to #fdfeff; or dramatic: dusk gradient (#2b3140→?) — dark bg would make green glow pop! Dark background with green glow looks awesome and "simple". But pelican white pops on dark too. Let's do a dusk/night-ish gradient: top #1d2430 → horizon #3a4a5a? Road darker #23272d with markings bright. Hmm, "keep the background simple" — a simple dusk gradient + road. Dark bg + glowing green RTX = striking. But shadow contrast: white bird on dark bg pops ✓. Choose dark dusk: sky gradient #232b38 → #3f4c5e → near horizon #55677a? Then road #20242a with lane markings #e8e8e8 and #d9b23a? Road markings "fly past": center dashed line white.
+
+Alternatively bright day. The green light detail reads better in darker scene. I'll go dusk-dark. Add a big low sun/moon? A simple pale disc maybe; keep minimal — maybe skip, add subtle horizon glow line.
+
+Sky: rect gradient vertical: #1a2230 (top) → #2c3a4c (60%) → #4a5c6e (horizon). Horizon line at y=650 (road top). Road: rect y=650 h=50 fill #191d22; road top edge line #2e3742 width 3. Lane dashes at y=672: stroke #f2f4f6 width 7, dasharray 70 55, animate dashoffset 0→125? dashoffset from 0 to 125 over 0.22s? Pattern period 125 → moving left at 125/0.22 ≈ 568 px/s — fast ✓. Direction: dashes should move left (toward rear). For a horizontal line drawn from x=-50 to x=1050 (path direction +x), increasing dashoffset shifts pattern toward −x? The dash pattern starts at path start offset by dashoffset; increasing offset moves pattern backward = dashes move toward start (left) ✓ when offset increases. So animate values 0;125 (to = one period) repeatCount indefinite dur 0.22s — seamless because offset equal to period ✓. Actually moving left means bike moving right ✓. Hmm wait: increasing dashoffset moves dashes toward the path START? stroke-dashoffset specifies distance into the dash pattern to start — increasing it shifts the pattern in the negative path direction, i.e., dashes appear to move backward (toward start = left). ✓.
+
+Also second dash row faint at y=690? Road only 50 tall (650-700). Lane markings: center dashes at y=675. Edge solid line at y=656 (#8a939e, static, opacity .6). And flying patches: 3 small rects/lines moving: group with animateTransform translate from 0 to -1100 dur 0.5s linear repeat: contains rects at x=1050,1400,1800 y 660-695 small cracks (#2a2f36). Since period translate must loop seamlessly: content pattern width 1100: place identical rects every 1100? Simpler: 4 crack lines spaced ~370px apart within a 1100-wide pattern, group animates translate 0→-370? For seamless loop, translate distance must equal spacing between repeats. Do: group with 5 cracks spaced 550 apart from x=0..2200, animate translate 0→-550 dur 0.45s — seamless ✓ (pattern period 550). Cracks: short slanted lines stroke #343b44 width 3, y random 655-695.
+
+Also small "air speed streaks": 5 horizontal white lines (opacity .25) at various y (100-300, and near rider), length 60-140, moving left fast with animateTransform translate 0→-600 dur .3s? For seamless: pattern period must equal translate distance: place streaks spaced 600 apart, translate 0→-600, dur 0.35s? Speed 1714 px/s — very fast streaks ✓. Streaks: x at 100,700,1300,1900,2500... let's have pattern width 600 with 4 streaks at different y & x offsets: streaks at (150,140),(420,220),(300,90),(520,300) each length ~80. Group translate 0→-600 dur 0.3s repeat. They'll wrap seamlessly since pattern repeats every 600. But streaks only across sky area — fine. Also streaks near wheels/road? Road cracks cover ground.
+
+Dust puffs behind rear wheel: 3 circles starting at (240, 630) animating: cx to 160, cy to 610, r 3→10, opacity .5→0, dur 0.5s, begins 0s,0.17s,0.34s repeatCount indefinite? Each element animates its own attrs with begin offset and repeatDur... With begin="0.17s" repeatCount="indefinite", animation cycles every dur after begin ✓. Also small green spark particles from card fans? Cute: 2 tiny green dots drifting back-left from card, fading — echoes green theme. Keep: 3 green specks with animate cx/cy/opacity, dur 0.9s staggered. Place behind card (draw before card group, in absolute coords so they drift left from card position). Since card bobs but specks independent — fine.
+
+Shadow: ellipse under bike: cx 480 cy 655 rx 260 ry 12 fill #000 opacity .45. Also two darker patches under wheels: ellipse (270,655, rx 70, ry 8), (690,655, rx 70, ry 8) opacity .35.
+
+Wheels occlusion order: rear wheel behind frame; front wheel behind fork; both drawn before frame? Wheels drawn first (both), then crank far arm, chain, frame, then bird, then near crank arm + near pedal + feet? Near crank arm should be OVER near leg? Real: near crank arm is outboard of the foot? The pedal is outboard of the crank arm; foot on pedal outboard of arm. Order (near side, front-to-back): foot (on top), pedal, crank arm, chainring... Actually from viewer (right side of bike): crank arm is attached to BB, pedal threads into arm, foot rests on pedal on TOP side? Foot is on top of pedal, pedal outboard from arm? Pedal spindle sticks out from crank arm; shoe on pedal is outboard of arm. So drawing order: crank arm (behind), pedal, then foot on top. And near leg over frame. So: [wheels] [far crank+pedal+far foot] [chain+chainring? chainring on drive side = near side! Chainring is on the right side (near viewer) — draw chainring over frame, under crank arm] order: wheels → far crank group → frame → chainring+chain → near leg? Near leg is the bird's right leg — over chainring? The bird's near leg would be in front of chainring (body above, leg comes down in front of the crank? The pedal is outboard of everything, foot outboard of crank arm; the leg comes down outside the frame → near leg drawn after chainring & crank arm, with foot... but foot must be glued to pedal in pedal group. Conflict: foot inside pedal group would be drawn at crank group's z-order (below near leg). Options: draw foot in pedal group and leg OVER frame but under? If near leg drawn after crank group, leg covers crank arm — and foot (in crank group) is below leg: leg endpoint overlaps foot — since leg stroke width 13 ends at pedal center and foot is ~28 wide, leg tip overlapping foot center looks like ankle ✓. But leg would cover crank arm — anatomically leg is outboard of crank arm ✓ correct! And pedal should be visible below foot: pedal drawn in crank group under leg — leg tip might cover pedal partially — pedal is wider (rect 30×6) than leg 13: visible ✓. Also foot must be ABOVE pedal ✓ (both in pedal subgroup, foot after pedal rect). But leg covering foot? Leg endpoint at pedal center, foot spans (−10..28, −8..8) around center: leg tip (round cap width 13) covers center region of foot — looks like leg entering foot top? Slightly off. Fix: draw the foot in the crank pedal group, then draw near leg with endpoint slightly ABOVE pedal center (end at pedal top: pedal center minus (0, 6))? Then ankle meets foot top edge. Adjust leg paths endpoints: change final y by −6: e.g., KF0 endpoint (490,579) instead of 585. But then foot appears attached at its top-left; ankle at foot's rear-top — good since toes point forward: ankle at (−8..0) region... Simply end legs at (pedal.x − 4, pedal.y − 8): ankle meets foot rear-top. Recompute? Just shift endpoint: Q stays same, endpoint adjusted: endpoint E_i' = (P.x − 5, P.y − 9). The control point unchanged — curve shape still fine.
+
+Let me adjust: near leg values endpoints:
+KF0: (485, 576)
+KF1: (471.8, 607.8)
+KF2: (440, 621)
+KF3: (408.2, 607.8)
+KF4: (395, 576)
+KF5: (408.2, 544.2)
+KF6: (440, 531)
+KF7: (471.8, 544.2)
+
+Far leg endpoints similarly (phase 180):
+far KF1: (395, 576)
+far KF2: (408.2, 544.2)
+far KF3: (440, 531)
+far KF4: (471.8, 544.2)
+far KF5: (485, 576)
+far KF6: (471.8, 607.8)
+far KF7: (440, 621)
+far KF8: (408.2, 607.8)
+
+Foot placement in pedal group: foot shape centered at pedal origin: toes forward (+x): path: M -14 -6 L -2 -9 L 16 -8 L 30 -1 L 27 3 L 8 7 L -14 5 Z — plus web notches: draw with fill orange, stroke darker; add toe lines: M 30 -1 L 6 0 M 27 3 L 6 1? Hmm simpler: draw foot as fan: path `M -12 -5 Q 10 -10 28 -3 L 26 4 Q 8 8 -12 5 Z` fill #f08c1e stroke #b45f10 width 2. Toe separations: two short lines: M 26 -1 L 4 -1? Let me do three toes: main path plus lines: `M 24 -2 L -2 -2` and `M 22 3 L 0 2` stroke same darker width 1.5 opacity .7. Good enough at this scale; plus ankle nub: the leg endpoint overlaps foot rear.
+
+Far foot: same shape fill #c26a12 (darker), stroke #8f4c0c.
+
+Pedal: rect x=-16 y=-4 w=32 h=8 rx=2 fill #22262a stroke #000? plus axle pin circle.
+
+Crank arm: line from (0,0) to pedal offset (±45,0) stroke #2f343a width 9 round cap; near arm silver? Use dark metal #444b52 with lighter core line.
+
+Chainring at BB drawn over frame: circle r=20 stroke #384048 width 6 + dashed teeth circle r=24 stroke #384048 width 2 dasharray 3 3? plus center bolt circle r=5 #565f6a. Also add small green glow reflection on chainring? skip.
+
+Rear cog: circle r=10 at (272,556) stroke #384048 width 4.
+
+Chain lines: top: M 445 564 L 272 546; bottom: M 445 606 L 272 566; stroke #2a2f34 width 3.5 dasharray 7 5, animate dashoffset dur 0.14s from 0 to 12 (period 12 ✓ 7+5). Two lines each with animate — dashoffset moves dashes toward start for increasing offset; to look like motion it's fine either way; but direction realism: top run moves toward front (+x): line drawn from front (445) to rear (272): pattern moving toward +x = toward path end?? Increasing dashoffset shifts pattern toward path start (445 = front). We want dashes moving toward front = toward start = increasing offset ✓ animate 0→12. Bottom run drawn from front (445,606) to rear (272,566): want dashes moving toward rear (−x, toward path end) = decreasing offset: animate 12→0? Values from="12" to="0" ✓. Details nobody checks but I care.
+
+Wheel spokes: for rear wheel at (272,556) r: tire outer 103: circle r=95 stroke #17191c width 15 (tire), inner rim: circle r=82 stroke #b9c0c8 width 5, rim inner edge circle r=76 stroke #6d747c width 1.5? Spokes: group with 12 lines from (0,0) to (0,-78) rotated i*30 — build with `<g>` and use one `<line>` repeated with transform rotate — verbose; use `<use>`? Define spoke line in defs with id, then 12 uses? Even simpler: draw 3 diameters through center: lines from (0,-80) to (0,80) rotated 0,30,60 → gives 6 spokes visually (12 half-spokes? A diameter line = 2 spokes). 6 diameters at 30° increments → 12 spokes. Use path: M0 -80 V80 rotated. So spokes group: `<g stroke="#c7ccd3" stroke-width="2.5"><line y1="-80" y2="80"/><line ... transform rotate(30).../>...` — but wait transform rotate on line: `<line x1="0" y1="-80" x2="0" y2="80" transform="rotate(30)"/>` inside translated group ✓. 6 lines (0,30,60,90,120,150). Animate group rotate 0→360 dur .22s.
+
+Blur ring: circle r=68 stroke #aab2ba opacity .15 width 26 fill none + circle r=45 fill #9aa2ab opacity .08? Subtle.
+
+Valve: small circle at r 70 on spoke group, fill #ddd, rotates with spokes ✓ nice.
+
+Hub: circle r=8 fill #565f6a stroke #333; green hub glow? Small green dot on hubs echoes theme — maybe: circle r=3 fill #76B900 opacity .9 — cute, glowing bearings. Eh — skip green hub, keep green focused on card+rim light. Actually a tiny green light on rear hub could be a taillight! Pelican bikes need lights — add small green rear light glow at rear of... skip. Focus.
+
+Motion arcs on wheel: 2 arcs: path A d="M -70 0 A 70 70 0 0 1 0 -70" stroke #dfe4e8 opacity .2 width 5 fill none, rotating with spokes (same group) — adds swirl. I'll include in spokes group.
+
+Front wheel same at (690,555).
+
+Fork: from head tube bottom (664,442) to axle (690,555): path M 664 442 Q 676 505 690 555 stroke frame color width 9. Also fork crown small.
+
+Frame color: crimson #d63a2f with darker outline? Strokes: main lines stroke #d23c30; add subtle highlight lines stroke #ff7a6e width 2.5 offset? Skip highlights; use two-tone: head tube & BB lug circles darker.
+
+Let me also add a water bottle? No — card is the accessory. Keep.
+
+Bird white body on dark sky ✓ pops. Green rim highlights ✓.
+
+Text: font stack 'Arial Black', Arial, sans-serif for card label. Note: SVG text with font-family Arial fine.
+
+Extra polish:
+- Small speed lines directly behind bird tail (white, short) — covered by streaks.
+- Slight forward lean lines? skip.
+- Motion blur on bill? no.
+
+Order of bird group contents (bob group):
+1. tail plumes (behind body)
+2. far wing? no—single near wing only? A far wing hint dark behind body? skip.
+3. body path (fill bodyGrad)
+4. wing (fill wingGrad) + feather lines + primaries (flutter)
+5. green rim highlights (back, wing, tail) — after wing
+6. neck+head shape
+7. crest plumes
+8. eye patch, eye, brow
+9. upper bill
+10. pouch (with wobble)
+11. head crown green highlight
+12. straps
+13. green glow ellipse (between bird and card)
+14. card group (rect, fans, text)
+
+Wait: pouch connects to head/jaw — wobble pouch only might detach from jaw slightly: 1° rotation about jaw point (712, 356) — tiny, fine.
+
+Also lower mandible line: stroke along pouch top edge.
+
+Neck+head shape: single path:
+M 598 344 (top of neck where meets body)... let me draw: neck from body: body shoulder top around (585,358). Neck shape: 
+`M 592 372 C 620 344 660 332 690 336 C 706 338 716 344 718 352 L 718 362 C 700 356 672 356 650 366 C 634 373 622 382 616 392 C 606 388 596 380 592 372 Z` — a curved neck thickening into head region. Then head circle separate: circle cx 700 cy 348 r 21 fill white — merged visually. Add head+neck fill #fbfcfd with stroke? Strokes on white shapes: use stroke #b9c2c9 width 1.5? On dark bg, white shapes need subtle outline: stroke #8f9aa3 opacity .6 width 1.5? Or rely on rim light. I'll add faint cool outline stroke to body/head: stroke #9aa6ae width 1.5 opacity .7. Hmm, with dark bg, white shapes read fine without outline; add slight darker under-shading gradient instead. I'll use fill gradient white→#cfd6d9 bottom and no stroke, plus green rim on top edges. Good.
+
+Wait: head at (700,348), eye at (708, 340). Bill base at x=714: upper bill from (714,342) to (856,346). Bill straight ahead: keep y ~344-350 horizontal.
+
+Pouch deepest y≈398 — below is handlebar area (bar at y≈398-436 at x 676-706) — pouch at x 710-850 y up to 398 — clear of bars (bars at x≤712). ✓
+
+Chest at (655,390) — head tube top (650,402): chest just above/in front ✓ tucked.
+
+Now check card vs canvas: card center (500,255), size 330×164, rotated −3°: top edge ~ y=255−82−(rotation effect) ≈ 170; with fans r48 etc. Top of card ~168 ✓ within canvas (0..700). Left edge ~330, right ~670 ✓.
+
+Green glow ellipse behind card: cx 500 cy 250 rx 230 ry 130, fill radialGradient greenGlow (from #76B900 .5 to transparent), opacity .55.
+
+Also add slight green light on bike frame near card? skip.
+
+Speed streaks in front of/behind bird? Draw streaks after background, before bike (behind everything) + maybe a couple in front with low opacity for depth. I'll draw one streak group behind bike (opacity .3) and a second sparse group in front (opacity .15, faster).
+
+Shadow under bike: draw after road, before wheels.
+
+Road cracks: after road before shadow? They're on road surface: draw right after road rect.
+
+Now, motion of road cracks direction: translate 0→−550: leftward ✓. Cracks: slanted lines: at y 658-696: e.g., line (60,665)-(140,662), (310,680)-(400,684), (555,670)-(640,668), (800,688)-(880,692), (1050? within 1100 pattern)... spacing period 550: two cracks per 550: place cracks at x offsets: 60, 310 within [0,550), then duplicates +550: 610, 860, +1100: 1160, 1410. Total group spans 0..1470; translating 0→−550: at −550, crack at 610 is at 60 = original crack position ✓ seamless. Cracks: stroke #3a424c width 3.5 opacity .8, slight slant.
+
+Also dashed center line + a second dashed row lower with amber color? Real roads: center yellow/white. Keep white dashes at y=674, plus faint short dashes at y=694 (#6b7480, dasharray 26 40, offset animate faster) — adds layered speed. ✓
+
+Sky stars? dusk — few faint stars (small circles opacity .5 static) — simple. Add 6 tiny stars top area. And a subtle large moon glow circle top-left? Maybe gradient only. Add tiny stars for charm (static, opacity .3-.6, r 1-1.6). OK.
+
+Title/desc for accessibility: `<title>Pelican riding a bicycle with a giant RTX 4090</title>` — allowed (not commentary; it's part of SVG). Fine.
+
+Now assemble all numbers.
+
+Canvas: viewBox 0 0 1000 700, width/height maybe omitted (responsive) — include width="1000" height="700"? Raw SVG: include viewBox and maybe width/height. I'll include just viewBox + xmlns.
+
+Defs:
+- linearGradient skyGrad (y): stops #1a2332, #2c3b4e 60%, #4d6072 100%.
+- linearGradient bodyGrad: #ffffff → #d9dfe3 (y).
+- linearGradient wingGrad: #f4f7f8 → #cfd7db.
+- linearGradient billGrad: #ffb03a → #ef7d14 (vertical? bill horizontal: gradient across thickness: y). Upper bill: #ffae35→#f28212.
+- linearGradient pouchGrad: #f9a63a → #e0760f.
+- linearGradient cardGrad: #2b3138 → #171b20 (y).
+- linearGradient tireGrad? tire plain.
+- radialGradient greenGlow: #8aff2a opacity .55 center → transparent edge. Note radial gradients with stop-opacity.
+- radialGradient spinBlur: center transparent... circle fill for wheel blur: stops: rgba silver .0 center → .12 mid → 0 edge? Use stops with stop-opacity: offset 0 opacity 0; offset .75 opacity .10; offset 1 opacity 0. fill circle r=88.
+- filter glow: feGaussianBlur stdDeviation 2.5 result b; feMerge b + SourceGraphic. Filter region: x=-40% y=-40% w=180% h=180%.
+- filter softGlow2: stdDeviation 5 for big ellipse? Radial gradient handles it, no filter needed.
+- fan blades: define a blade path in defs `<path id="blade" d="M0 0 Q 26 -20 40 -2 Q 24 2 10 10 Z"/>`? Then each fan: `<g>` with 9 `<use href="#blade" transform="rotate(a)"/>` fill #3d454f stroke #59636e sw1. 9 uses ×3 fans = 27 uses + hub. Or define full rotor group `<g id="rotor">` with 9 blades + then `<use>` per fan with the animateTransform INSIDE rotor? Animations inside a defs-referenced group via use: SMIL animations in `<use>` shadow trees do animate (they're cloned). Nested animate inside `#rotor` defined in defs, referenced by use — should work in browsers (the animation elements are cloned into the shadow tree and run). Chrome/Firefox support this. To be safe, I'll write each fan's rotor explicitly with its own animateTransform — 3 fans × 9 blades = 27 paths... verbose but reliable. Compromise: rotor with 5 blades (36° apart) — Founders-style fans have many blades but 5 reads fine at speed. 5×3=15 blade paths — acceptable. Or use `<use>` per blade referencing single blade path — `<use href="#blade" transform="rotate(36)"/>` ×5 per fan. That's compact and reliable (use without animation inside is safe). Then wrap 5 uses in a g with animateTransform per fan. ✓ Define blade in defs with fill/stroke set there.
+
+Blade path (pointing up, hub at origin, blade tip out at r≈38): d="M 2 -12 C 10 -30 26 -38 34 -30 C 38 -22 26 -10 12 -4 Z" hmm let me design: blade from near hub (r=12) sweeping to r=38 with curve. Path: `M 0 -13 C 14 -20 30 -26 36 -18 C 36 -10 20 -4 6 -5 Z`. Rotated copies fill the disc. Add slight blade arc overlap looks turbine-ish. I'll trust approximate aesthetics: fill #414a55, stroke #5b6672 width 1.
+
+Fan speeds: dur .18s. Stagger: begin 0s, -.06s, -.11s.
+
+Also fan ring screws: 4 tiny circles at r=44 diagonals? skip.
+
+Card extra: side edge with "PCI-E" gold fingers? bottom edge tiny gold lines: rect group at bottom edge inside card: 6 small gold rects along bottom? Cute detail: `<g fill="#c9a227">` rects at y=76..80 x from -80..80? Founders card bracket... too fussy; skip. Add thin green top-edge glow line + white spec text "GEFORCE RTX" small at top band and big "RTX 4090" bottom band. Fans centered y=-2 r=47, spanning -49..45; top band text y=-58; bottom band text y=68.
+
+Card size recheck: h=164: y from -82..82. Fans r47 center y=-2: bottom at 45. Text at 68 ✓. Top text at -58 vs fan top -49: overlap? -58 baseline, text height above baseline ~ -58-13 → -71..-58; fan top edge -49 — clear ✓.
+
+Straps from card bottom corners: card bottom edge at y≈255+82=337 (unrotated; rotation −3° shifts corners ±~9px: corner (−165,82) rotated −3°: x=−165cos−(−82)(−sin?) — whatever, approx (−163,74)+center → (337? ) fine, straps at x≈350? Hmm card spans x 335..665. Strap positions x≈420 and x≈575 on card bottom (~337). Straps: from (425,334) to (418,450); (572,334) to (578,448). Belly bottom edge: body path bottom around y≈450 at x 460-560; at x=418 belly edge ~y 436? Body outline at x 418: bottom curve C (560,452) (460,448) (410,430): at x≈418 y≈432. So strap1 ends ~ (418, 436) — slight overshoot ok (strap wraps under, ending just past outline looks like going around). End strap1 at (414, 444), strap2 at (580, 452). With buckle rect at (408,432) 18×12 rot? Buckles: small silver rect + pin. Add simple: rect x 406 y 430 w 20 h 13 rx 2 fill #9aa2ab stroke #5b6672.
+
+Wait — straps drawn inside bob group after head/bill? Straps cross the body side — after body/wing (over wing? Wing at y 360-410, straps at 334-450 cross wing region x 418-424... wing spans x 430-585 — strap1 at x≈418-425 barely misses wing; strap2 at 572-580 crosses wing tip? Wing path: M 585 368 C 540 360 470 368 430 392 C 470 396 520 402 560 408 C 585 400 596 384 585 368 — spans x 430..596, y 358..408. Strap2 (x≈572-580, y 334-452) crosses wing right portion — strap over wing is correct (strap wraps over wing) ✓ draw straps after wing.
+
+Green rim highlights after wing, before neck/head? They highlight back/wing/tail — draw after body+wing+tail, before neck. Head crown highlight after head.
+
+Tail plumes: from tail area (382, 398): three plumes streaming back-left (−x), slightly up (wind): 
+plume1: M 388 392 C 350 382 310 378 272 384 C 310 386 350 392 386 400 Z (tapered leaf) fill white-ish #f4f7f8 stroke none? With green top edge highlight separate. Add flutter: group rotate oscillation around (388,396): values 0;2.5;0;-2;0 dur .6s repeat indefinite? calcMode default linear fine; use keyTimes? default even spacing ✓.
+
+Wing primaries flutter: separate group inside wing: rotate around (560,400): values 0;-3;0;3;0 dur .55s? Opposite phase to tail for organic.
+
+Primaries: 3 pointed feathers at wing trailing edge pointing back-left: e.g., M 470 388 L 400 404 L 470 398 Z etc. Hmm — wing tip at (430,392); primaries extend from ~ (455,395) to tips (385,408), (390,414)? Let me draw wing bigger with swept primaries:
+
+Wing path: M 592 366 C 545 356 480 360 440 380 C 420 390 402 402 388 414 (upper edge sweeping to tip back-left) — then lower edge back: C 440 410 500 412 552 412 C 578 406 594 388 592 366 Z. So wing tip at (388,414) — pointing back-left beyond tail (tail at 378,400)? Tail plumes also around there — overlap fine (feathers layered).
+
+Feather detail lines inside wing: 3 curves: M 560 372 C 510 368 470 376 448 388 ; M 566 384 C 520 380 486 388 462 398; M 570 396 C 530 392 500 398 478 406. stroke #c3ccd1 width 2 opacity .8.
+
+Primaries (swept, slightly separated, fluttering): group:
+P1: M 452 384 C 420 396 392 410 368 428 C 400 416 430 404 456 394 Z
+P2: M 468 392 C 440 406 416 422 398 440 C 428 426 452 412 474 400 Z
+P3: M 484 400 C 460 414 440 428 426 444 C 452 430 470 416 490 406 Z
+Fill #eef2f4 stroke #c3ccd1 1. These extend beyond body bottom-left — swept back ✓. Flutter rotate around (490, 398): values 0;3;0;-3;0 dur .5s.
+
+Hmm wait, primaries pointing down-back — wind sweeps them back/up? They'd stream back-left and slightly up: adjust tips upward: P tips at (368,418)? Body bottom near (410,430) — feathers trailing at y~400-430 back-left ok. I'll keep tips slightly up: change tip coords: P1 tip (368,424), P2 (398,436)→(396,428), P3 (426,444)→(430,434). Eh, fine as is — wind-blown feathers trailing behind and down-left reads naturally.
+
+Tail plumes behind body (drawn first): 
+T1: M 392 390 C 352 378 312 372 276 376 C 314 384 352 392 390 400 Z
+T2: M 392 398 C 350 392 312 390 282 396 C 316 400 352 404 390 406 Z
+T3: M 390 404 C 356 402 326 404 300 412 C 330 410 360 410 388 410 Z
+Fill #f2f6f8, flutter rotate around (390,398) values 0;3;0;-2;0 dur .7s.
+
+Green highlights (stroke #8be600, filter glow, width 3, opacity .85, fill none, linecap round):
+- backline: M 402 370 C 450 354 530 348 592 360
+- wingline: M 588 366 C 545 356 490 358 448 378
+- tailline: M 390 391 C 352 380 314 374 280 378
+- headcrown: M 684 334 C 692 328 704 328 712 333
+- neckline: M 600 352 C 630 340 660 336 686 338
+- billbase tiny: skip.
+Also faint wider green under-glow on back: path same as backline width 9 opacity .25 filter glow — layer twice for bloom. I'll add the double layer just on backline.
+
+Head details: head circle (700,348) r21 — but neck path top at (690,336)-(718,352) — merge: draw neck path fill then head circle fill; outline seam invisible (same fill).
+
+Eye patch: circle (709,341) r 6 fill #ffd9a0 opacity .9; eye: circle (709,341) r 3 fill #1a1d22; glint circle (710.5,339.5) r 1.1 fill #fff. Focused brow: path M 702 335 L 716 337 stroke #6b7480 width 2? A slight angled dark line above eye pointing forward-down for fierce look: M 703 334.5 L 717 338 width 2.2 round, color #55606a. 
+
+Upper bill: M 712 341 L 854 345 Q 862 347 856 352 Q 800 356 714 357 Z fill billGrad stroke #c96a10 1? Slight hook: tip: at (854,345) Q 862 347, 858 353 then small hook down: Q 856 356 850 355. Let me write: d="M 712 341 L 852 345 Q 861 346 857 351 L 851 356 Q 790 359 714 357 Z". Nostril: line M 722 344 L 736 344.6 stroke #d97a1c width 1.5.
+
+Pouch: d="M 713 356 Q 706 368 712 380 C 720 394 738 400 758 398 C 792 394 828 380 849 357 Q 828 368 796 374 C 766 379 736 374 713 356 Z"? Hmm that self-overlaps. Let me think: pouch outline: starts at bill tip underside (849,357), goes back along lower mandible underside sagging: C to (770, 396) deepest, to throat/chin (712, 380), up to bill base junction (713,356), then close along the lower mandible top edge back to tip: Q (790,362) (849,357)? The lower mandible edge (where pouch attaches) is a straight-ish line from (713,356) to (849,357). So pouch = region between sag curve and the mandible line:
+
+d="M 713 357 C 712 372 720 386 736 394 C 762 404 800 396 828 378 C 840 370 847 363 849 357 C 805 362 760 362 713 357 Z"
+
+Deepest ~ y=399 at x≈770. ✓ Pouch fill pouchGrad stroke #c96a10 1.2. Add pouch shine line: M 726 368 C 736 380 752 386 770 386 stroke #ffce8a width 2 opacity .7.
+
+Pouch wobble: animateTransform rotate values "0 713 357; 1.6 713 357; 0 713 357; -1.2 713 357; 0 713 357" dur 0.7s repeat indefinite. Since pouch is closed shape including mandible line top edge... wobble rotates whole pouch incl its top edge — top edge at bill base pivots at (713,357) ✓ tiny swing at tip (849,357): 1.6° ≈ 3.8px vertical — subtle ✓. But upper bill stays static — gap at tip ~3.8px — acceptable (looks like lower jaw flutter). Keep amplitude 1.2.
+
+Bird bob: animateTransform translate values "0 0; 0 -2.6; 0 0" dur 0.5s repeat indefinite — additive? The bob group has no base transform; animateTransform sets transform — fine. But card inside bob bobs; green glow ellipse inside bob ✓.
+
+Hmm — bob dur 0.5s matches crank 0.5s ✓ pedal stroke bob.
+
+Also subtle whole-bike vibration? skip.
+
+Head bob relative: skip.
+
+Front wheel fender? no.
+
+Handlebar: stem (650,402)→(674,396); bar: M 674 396 C 700 394 710 404 706 420 C 703 432 692 436 684 430 stroke #262b31 width 7 round; tape: lower half overlay stroke #e8821e width 7: path M 706 414 C 703 428 693 434 685 429 — the drop hook bottom in orange tape. Also bar-end plug dot.
+
+Wing covers straps? No—straps after wing.
+
+Bike frame exact lines:
+- Down tube: M 662 438 L 445 585
+- Top tube: M 400 404 L 651 406
+- Seat tube: M 445 585 L 400 404
+- Head tube: M 649 400 L 665 444 (width 11)
+- Fork: M 665 444 Q 680 508 690 556
+- Seat stay: M 402 406 L 272 556
+- Chain stay: M 445 585 L 272 556
+All stroke #d23c30, width 9, linecap round. Lug dots: circles at joints r 5 fill #a8261d? Add BB circle r 8 fill #2f353b (over). Head tube maybe slightly darker stroke #b52e24.
+
+Also add thin white pinstripe on tubes? Skip.
+
+Seat post: M 400 404 L 395 374 stroke #6b7480 width 6. Saddle: path M 366 374 Q 392 358 424 370 Q 396 382 366 374 Z fill #23272c stroke #000? plus rail line.
+
+Wait saddle nose should point forward (right): saddle: M 362 372 Q 394 356 426 368 L 420 374 Q 392 380 366 374 Z — nose at right (426,368). Pelican hips at (402,380) sits on saddle mid ✓ (body covers most of saddle anyway).
+
+Chainring & chain over seat tube? Chain stays pass BB; chainring circle drawn after frame ✓.
+
+Crank group (near): translate(445,585): rotating g: arm line (0,0)-(45,0) — but arm connects BB to near pedal; near arm initially pointing +x. Includes pedal at (45,0) with counter-rotation, foot. Also small BB bolt circle r 6 at center (rotating bolt? static bolt fine: draw static circle over rotating group center r 6.5 fill #565f6a stroke #2b3036).
+
+Far crank group: translate(445,585) rotating same: arm line (0,0)-(−45,0), pedal at (−45,0) counter-rotating, far foot. Drawn BEFORE frame & bird (behind everything except wheels? Behind frame and behind rear? The far pedal at bottom will be visible below frame between wheels ✓).
+
+But wait: far foot inside far crank group drawn before frame — but the far LEG is drawn... where? Far leg (dark) should be behind frame too: draw far leg before frame, after far crank? Far leg from hip (behind body) down to far pedal: it's on the far side: behind frame, behind bird body? The body occludes hip part of far leg: draw far leg BEFORE bird body but AFTER far crank? Foot is in far crank group (before far leg?) — foot should be over pedal; far leg endpoint meets foot rear top; if far leg drawn after far crank, leg tip overlaps foot rear ✓ good. But far leg before frame means frame tube crosses over far leg — correct (frame is near side relative to far leg? Frame center-plane; far leg behind frame ✓).
+
+Hmm, but far leg drawn before bird body: body covers upper far leg ✓ correct.
+
+Draw order master list:
+1. sky rect
+2. stars
+3. green ambient horizon glow? skip
+4. road rect + edge lines + dashes + cracks
+5. speed streak group (behind)
+6. shadow ellipses
+7. dust puffs (behind rear wheel? puffs at (200-240, 600-640) behind bike, draw before bike) ✓
+8. far crank group (arm, pedal, far foot)
+9. far leg (morph path, dark)
+10. wheels (rear, front: tire, rim, blur disc, spokes+motion arcs rotating, hub)
+11. chain + rear cog + chainring? Chainring near-side: after frame. Chain: top run passes over chainring top... chain after frame too. But chain connects to rear cog (draw cog before chain). Order: frame → cog → chainring → chain → near crank...
+12. frame lines + fork + head tube + seat post + saddle + handlebar
+13. rear cog, chainring, chain lines
+14. bird bob group: [tail plumes, body, wing, primaries, green rim highlights, neck+head, crest, eye, bills, pouch, head crown highlight, straps, buckle, green glow ellipse, card(rect+fans+texts)]
+15. near crank group (arm, pedal, foot)
+16. near leg (morph path, bright orange) — after bird? Near leg from hip — hip under body: near leg drawn AFTER bird body: leg emerges from under belly ✓. But near leg should be behind near crank arm? Earlier decided leg over arm (leg outboard). Near crank after leg → arm over leg?? Pedal outboard of arm; foot outboard of pedal? No: foot ON pedal, pedal outboard of crank arm, leg/foot on top. Order: arm (deepest), pedal, foot, leg-top? Foot under leg tip. So: near crank group (arm+pedal+foot) then near leg last ✓ (leg over foot tip slightly) — matches "14 then 15 then 16" ✓.
+
+Wait but near leg drawn last would also cross OVER frame & chainring ✓ correct (near leg outside frame? The bird's near leg is on viewer side of frame ✓).
+
+But bird body (bob group 14) drawn before near crank — near crank arm at top position (445,540) — overlaps belly? Belly bottom ~450 at x 460; crank top at (445,540) — no overlap ✓.
+
+Far crank drawn early: far arm top at (445,540) also fine.
+
+Front wheel & fork vs bird chest: chest at (655,390) — drawn after frame ✓ overlaps head tube slightly — tucked look ✓.
+
+Front wheel spokes rotating; front fork over wheel ✓ (fork after wheels).
+
+Now, near leg path start (402,380): inside body? Body outline near (402,380): back top edge around y 360-365 at x 400-420; belly bottom at ~448. So (402,380) is inside body ✓. Near leg drawn after body: leg's start point will be VISIBLE over body (white) — orange line over white belly from (402,380) down — the thigh crossing the body looks like leg over body — acceptable? Real: near leg would emerge from beneath the body/wing. If leg drawn after body, the whole thigh is visible on top of body — looks off. Better: draw near leg BEFORE bird body (so thigh hidden under body, emerging below belly) but AFTER frame/chainring? Order: frame → chain stuff → near leg → bird body → near crank → foot? But then foot (in crank group) drawn after body: foot at pedal (never overlapping body) ✓; leg before body ✓ thigh hidden; leg vs crank arm: leg before near crank → arm over leg ✗ (want leg over arm? Actually which is right? Viewer side: crank arm is outboard of frame but the bird's near leg is outboard of crank arm? No! Pedal spindle: crank arm attaches to BB outboard end; pedal threads into arm's outer face; shoe sits on pedal, outboard of arm. So from viewer: arm nearest frame, then pedal, then shoe/foot; leg comes down to shoe — leg is outboard of arm ✓ leg over arm. So desired: leg AFTER crank arm but BEFORE bird body. So split: near crank group contains arm+pedal+foot; draw crank group, then near leg, then bird body? But bird body after near leg → body covers thigh ✓. But bird body also after near crank: crank arm top position (445,540) — does body overlap crank area? Body bottom ~450 > 540? y=450 above 540 (smaller y = higher) — body bottom edge y≈450, crank topmost y≈540−? pedal top at 531 when at top position (445,531): body doesn't reach ✓ no conflict. Also straps (in bird group) hang to y≈450 — near crank arm at top (445,531..585): strap1 at x 414-425, y to 444 — no overlap with arm at (445,531+) ✓.
+
+So revised order:
+... 11 frame etc → 12 near crank group (arm, pedal, near foot) → 13 near leg (morph) → 14 bird bob group → 15 done.
+
+But wait: near leg should also be over chainring? Chainring at BB (445,585) r 21; leg passes near it: leg at KF2 passes (440,621)... chainring edge r21 around (445,585): leg path from (402,380) to (440,621) passes x≈430-450 y≈500-620 — crosses chainring region (y 564-606, x 424-466). Leg drawn after chainring ✓ over it — correct (near leg outboard of chainring? Chainring is outboard-most on drive side! Actually chainring is outboard of the crank arm? Chainring mounts inboard of arm? On drive side: frame < chainring < crank arm < pedal < foot. Hmm: the chainring bolts to the arm's inner face. So chainring BEHIND arm. So order: chainring (with chain) → crank arm → pedal → foot → leg. ✓ our order: frame → chainring+chain → near crank(arm,pedal,foot) → near leg → bird body ✓.
+
+And the far side: far crank arm is behind frame? Far side: frame < far arm... from viewer: frame is in front of far crank arm ✓ (far arm drawn before frame ✓). Far leg: behind frame ✓ drawn before frame. But far leg vs far crank arm: far leg is far side of far arm? Viewer sees: far leg (deepest? bird's left leg is on far side; far crank arm outboard on far side = beyond the leg from viewer? From viewer: looking at right side of bike (drive side near). Far side order from viewer: frame, then far pedal/leg...: the far crank arm's pedal is outboard on the far side — meaning FARTHER from viewer than the far foot? The bird's far foot rests on far pedal: foot outboard of far arm = farther from viewer. So from viewer: frame → far arm → far pedal → far foot → far leg (leg attached to hip on far side of body; body's far side is behind frame? Ugh — the bird's body center plane is roughly above frame; its far leg emerges on far side. Simplify: far leg deepest (drawn first among bike stack), then far arm/pedal/foot, then frame. Reorder: far leg BEFORE far crank group? Then leg under arm ✓ and foot over leg tip ✓? Foot in far crank group drawn after far leg ✓ foot covers leg tip ✓ good. And far leg hip region will be covered by bird body later ✓.
+
+Final z-order:
+A. sky, stars, road(+markings, cracks), streaks(back), shadow, dust
+B. far leg (dark morph)
+C. far crank group (far arm, far pedal, far foot)
+D. rear wheel, front wheel
+E. frame (all tubes, fork, seatpost, saddle, handlebar)
+F. rear cog, chainring, chain lines
+G. near crank group (arm, pedal, near foot)
+H. near leg (morph, bright)
+I. bird bob group (plumes, body, wing, primaries, rim highlights, neck/head, eye, bill, pouch, straps, glow, card)
+J. streaks (front, faint)
+
+Hmm: near leg (H) before bird body (I): leg thigh hidden by body ✓; but leg drawn after near crank ✓ over arm/pedal/foot ✓. Foot over leg-end? Foot is in G (before H) → leg tip over foot — leg tip as ankle over foot top-rear ✓ looks like leg connected to foot ✓.
+
+Wait, but the bird bob group moves body ±2.6px while legs static: thigh endpoint region hidden ✓.
+
+One more check — far leg hip (396,386) also inside body ✓ hidden by body drawn later ✓.
+
+Chain top run from (445,564) to (272,546): but chainring top at y=585−21=564 ✓; cog top at 556−10=546 ✓. Bottom: (445,606)→(272,566) ✓.
+
+Chain drawn after chainring, before near crank: chain over chainring edge ✓ fine.
+
+Dust puffs: circle elements with animations:
+puff template: circle cx=250 cy=622 r=4 fill #aab4bd: animate cx 250→150 dur .55s repeat indefinite begin 0s; cy 622→600; r 3→11; opacity .45→0. Three puffs begin 0/.18/.36. SMIL: multiple animate children on same circle ✓. Note: after repeat, resets — seamless-ish (opacity ends 0, begins .45 — slight pop but ok since start r small). Use keyTimes default linear.
+
+Green specks from card: circles start (350,230) & (655,250) & (500,180)? drift left-up? Fans exhaust... whatever: animate cx from 360→220 etc, opacity .8→0, r 2.5, dur .8s, staggered begins. Fill #aef05a. Draw before card group inside bob? If inside bob they bob — fine. Place in bird group before glow ellipse. Two specks enough (restrained). Actually place them behind card: cx start near card left edge (340, 260) drifting to (240, 250) — like glow wafting back. ✓ 3 specks staggered .0/.27/.54, dur .8s.
+
+Wing feather lines & wing fill: wing drawn over body — fill wingGrad (#f6f9fa→#d3dbdf), stroke #b9c3c9 1.
+
+Primaries group inside bird group after wing ✓ with flutter.
+
+Check primaries vs near leg: primaries tips to (368-430, 406-444) — near leg thigh from (402,380) down to (485,576) — crosses primaries region? Leg path Q(507,456): at y≈420 leg x≈? Start (402,380) control (507,456) end (485,576): near start, curve heads toward control: at t=.15: pos ≈ (1-t)²*402+2t(1-t)*507+t²*485 ≈ .7225*402+.255*507+.0225*485=290.4+129.3+10.9=430.6; y=.7225*380+.255*456+.0225*576=274.6+116.3+13=403.9. So leg passes (430,404) — primaries P1 tip region (368-456, 394-428): overlap! Leg drawn BEFORE bird group → primaries (in bird group) drawn OVER leg: feathers over thigh — visually feathers swept across leg — could look ok (feathers in front of thigh? bird's near leg should be in FRONT of wing/feathers!). Hmm: near leg outboard of body → leg over wing & primaries. Conflict with "leg before body".
+
+Resolution: leg drawn after bird body but starting hip point hidden by... nothing — thigh visible over body. Compromise: draw near leg after bird group (over everything) — thigh over body/wing. Does an orange thigh over white body look wrong? A bit. Alternative: make hip start deeper inside body so only lower leg emerges: but leg must reach pedals; the visible-over-body part is the thigh crossing belly silhouette (from hip (402,380) to belly edge (~430,440)) — about 70px of thigh over the body. That's how it'd look anyway for a bird with legs at front-bottom of body? Real bird legs emerge from lower belly. If hip at (402,380) is mid-body, thigh crossing visible looks like leg attached mid-side — anatomically birds' legs attach forward-low... Move hip to lower-forward: hip at (430, 415)? Then recompute everything?? Ugh.
+
+Alternative: keep hip (402,380) but add a small white "thigh patch" (feathered thigh coverts) drawn OVER the leg's upper segment: an ellipse over (415,400) rotated, white fill with soft edge — making thigh look feathered where it crosses the body. Draw after leg, before/within bird? If near leg drawn after bird group, then draw thigh cover ellipse after leg: ellipse cx 420 cy 408 rx 34 ry 24 fill url(#bodyGrad) rotate(50) — covers upper leg making it look feathered thigh emerging from belly. Plus a green rim stroke on thigh top edge? Subtle. This works!
+
+Order: bird group (I) → near leg (H moved after I) → thigh cover → but wait near crank arm must be UNDER leg: near crank group G before leg ✓ (G before I). So: ... G (near crank) → I (bird) → H (near leg) → thigh patch. But then near leg over card?? Card in bird group at y up to ~337; leg at x 402-445 y 380+ — card bottom edge y≈337 above hip y=380 ✓ no overlap. Straps hang to y≈450 at x 414-425 & 570-580: leg path passes (430,404)-(460,470) region — strap1 at x≈414-425, leg at y 404 has x≈431 — close but strap behind leg? Leg over strap slightly — plausible (leg in front of strap on near side) ✓ fine.
+
+Thigh patch: ellipse rotated: transform="rotate(48 420 405)" cx=420 cy=405 rx=36 ry=22, fill bodyGrad, stroke none. Add small green rim on thigh: arc path over patch top: M 396 396 C 404 388 418 386 430 390 stroke green glow width 2.5 opacity .7. Nice — green light catches thigh ✓.
+
+Does thigh patch cover too much of leg? Leg from (402,380): patch covers ellipse around (420,405) r~36×22 rotated — covers leg segment y 380-430 approx: below y~430 leg visible emerging to knee ✓. Good: visible shank + foot = reads as leg driving pedal ✓.
+
+Far leg similar issue? Far leg fully behind body ✓ no patch needed. But far leg before far crank: far foot over far leg tip ✓.
+
+Also far thigh visible below body? Body bottom edge y≈448; far leg from (396,386) descends — hidden until below body outline ✓ emerges as dark shank ✓ correct depth.
+
+Now near leg after bird: also after pouch/head? No overlap (leg x≤445... leg max x: KF0 knee control (507,456) endpoint (485,576): curve max x ≈ ~495 at y~470; pouch at x≥706 ✓; wing/primaries x 368-596 y 356-444: leg curve at y 420-444 has x ≈ 435-465 — overlaps primaries P1/P2 region x 368-474 y 384-444! Leg drawn after bird → leg over primaries feathers: near leg in front of swept feathers ✓ physically correct (leg is on near side). OK good — and looks fine: white feathers behind orange shank.
+
+Bob: bird group bobs ±2.6 — thigh patch inside bob group (it should bob with body) ✓ since it's feathering. But leg static: patch moves relative to leg — 2.6px slide — invisible (patch soft over leg) ✓.
+
+Streaks front group: after everything, opacity .12, white lines at y 340, 420, 520 x pattern 600 apart? Front streaks over bird might be distracting; keep 3 short ones at y 300, 460, 610, length 90, width 3, dur .28s. OK.
+
+Let me now also design spokes blur better: spokes rotating at .22s/rev = 4.5 rev/s — with 12 spokes, strobe/aliasing will make them look like spinning slowly backward possibly at 30-60fps sampling... 4.5 rev/s at 60fps = 27°/frame — looks fast with slight wag. Fine. Add blur ring to sell speed.
+
+Also wheels: add tire tread dashes? small: circle r=95 stroke #14161a width 15 base; add dashed circle r=95 stroke #2c3138 width 15 dasharray 4 14? Tread ticks rotating would need same rotation group — put dashed tread circle inside rotating spokes group? It's centered same — yes add to rotating group: dashed circle r=95 stroke #33383e width 14 dash 3 16 — rotating tread ✓ subtle.
+
+Hub colors, axle nut.
+
+Green underglow beneath bike from card light? skip.
+
+Card shadow on bird? A dark soft ellipse under card on back: ellipse cx 500 cy 352 rx 150 ry 16 fill #000 opacity .18 within bob group before card — grounding the card on back ✓.
+
+Also strap shadows? skip.
+
+Let me also double check bill "points straight ahead": bill horizontal ✓, head above bars ✓.
+
+Eye: looking forward determined ✓.
+
+Also add tiny motion lines off bill tip? no.
+
+Feather crest: back of head: paths: M 682 336 C 668 328 656 328 646 334 ; M 686 330 C 674 320 660 318 650 322 — stroke white? These are white plumes: fill? Use stroke #f4f7f8 width 5 round? Make 3 short strokes width 4: M 684 332 C 672 324 660 322 650 326; M 688 336 C 674 330 662 330 654 334; slight flutter with tail group? put in static. With green tinge? crest gets green highlight line over? fine plain white strokes + one green overlay stroke on first plume.
+
+Neck shape check: my neck path earlier: M 592 372 C 620 344 660 332 690 336 C 706 338 716 344 718 352 L 718 362 C 700 356 672 356 650 366 C 634 373 622 382 616 392 C 606 388 596 380 592 372 Z — head circle (700,348) r21 covers (679-721, 327-369) — neck top ends at (718,352) inside head ✓. Neck bottom at (616,392) meets body shoulder ✓ (body top edge at (580,360)-(610,366) — neck start (592,372)-(616,392) inside body region? Body outline: back top C (420,362)(500,352)(580,360) to shoulder (610,366) then chest C (630,370)(645,378)(655,390): point (592,372) — body edge at x=592 top ≈ y=362 → (592,372) inside ✓. (616,392): body chest edge around (630,370)-(655,390): at x=616, body boundary... chest curve from (610,366) to (655,390): at x=616 y≈370; (616,392) is inside (below chest edge, inside body) ✓ seamless merge.
+
+Head (700,348) r21 — top at 327; crown highlight at y≈330 ✓ matches.
+
+Eye position (709,341) inside head ✓. Bill base (712-714, 341-357): head right edge at 721 — bill starts at 712 inside head, extends to 854 ✓ overlapping head a bit ✓ good.
+
+Pouch top edge from (713,357): head bottom at 369 — pouch at (713,357-380) partially over head bottom ✓ chin area ✓ fine.
+
+Bars at (674,396)-(706,436): pouch bottom (736-770, y≈396-400): close but x>710 ✓ no collision. Chest (655,390) vs stem (650,402): chest just above stem ✓ tucked.
+
+Card rotation −3°: transform="translate(500 255) rotate(-3)". Contents in local coords.
+
+Fan positions local: (-102,-2),(0,-2),(102,-2) r=47. Card rect: x=-165 y=-82 w=330 h=164 rx=14. Wait h=164 → y -82..82 ✓.
+
+Green top edge line: local M -150 -74 L 150 -74? Put at y=-75 stroke #8be600 width 2.5 opacity .9 filter glow.
+
+Bottom green accent line? small: M -150 78 L 150 78 stroke #76B900 opacity .35 width 1.5? The text at y 70 — line at 78 below text ✓.
+
+Fans bezels: circle r=47 fill #101318 stroke #4a525c 2.5; inner circle r=40 stroke #262c33 width 7 (recess ring); blades 5 × use; hub r=12 fill #1b2026 stroke #59636e 1.5; hub dot r=3.5 fill #8be600 filter glow with opacity pulse animate .75;1;.75 dur 1.1s.
+
+Blade: define in defs:
+<path id="blade" d="M 3 -12 C 14 -26 30 -36 38 -26 C 40 -18 26 -6 10 -3 Z"/>
+Check bounds: points up to r≈ sqrt(38²+26²)? Point (38,-26): r=46 — slightly beyond r40 recess... within bezel r47 ✓ ok (blade tips to 46, bezel 47 ✓).
+5 uses rotate 0,72,144,216,288.
+
+Blade fill #454e59 stroke #616c78 sw 1.
+
+Sheen overlay per fan: circle r=43 fill url(#fanSheen) — radial gradient stops: center rgba(255,255,255,0.06), .7 → rgba(140,150,160,0.10), 1 → transparent? Simple static sheen ✓.
+
+Rotor animation: per fan: <g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.18s" begin="-0.05s" repeatCount="indefinite"/> ...blades...</g>. Note: begin negative + repeat indefinite — works, starts mid-cycle ✓.
+
+Card slight vibration? add tiny translate animateTransform on card group values "0 0;0 1.2;0 0" dur .18s? Fans make it buzz — cute! But nested animateTransform on same group that already has translate+rotate base transform: animateTransform REPLACES transform unless additive="sum". Card group transform="translate(500 255) rotate(-3)" — add child animateTransform additive="sum" type="translate" values "0 0; 0 1.4; 0 0" dur "0.18s" repeatCount indefinite ✓ additive sums after base ✓.
+
+Similarly bird bob group: transform none initially, animateTransform translate values "0 0; 0 -2.6; 0 0" dur "0.5s" ✓.
+
+Wheel rotation: group transform translate(cx,cy) then child g with animateTransform rotate 0→360 dur .22s. For seamless repeat no issue.
+
+Crank: dur 0.5s. Counter-rotating pedals: dur 0.5s from 0 to -360.
+
+Let me define crank near group:
+<g transform="translate(445 585)">
+  <g><animateTransform ... from 0 to 360 dur .5s/>
+    <line x1="0" y1="0" x2="45" y2="0" stroke="#3a4148" stroke-width="9" stroke-linecap="round"/>
+    <line x1="0" y1="0" x2="45" y2="0" stroke="#767f88" stroke-width="3"/> (highlight)
+    <g transform="translate(45 0)">
+      <g><animateTransform ... from 0 to -360 dur .5s/>
+        <rect x="-17" y="-5" width="34" height="10" rx="3" fill="#22262b" stroke="#4a525c" stroke-width="1.5"/>
+        <circle r="2.5" cx="-11" cy="0" fill="#767f88"/> (axle reflection? skip)
+        <path foot .../>
+        toe lines
+      </g>
+    </g>
+  </g>
+</g>
+Plus static BB bolt after: circle at (445,585) r 7 fill #59636e stroke #262b31 2 — draw after near crank group? Bolt on near side over arm ✓ draw right after near group before near leg.
+
+Far group similar with x2=-45, pedal translate(-45 0), foot fill darker.
+
+Foot path (local pedal coords): d="M -13 -6 C -4 -9 8 -9 18 -6 L 29 -2 Q 31 0 29 2 L 18 5 C 8 8 -5 8 -13 5 Z" fill near #ef8b17 stroke #a85a0c sw 1.8; toe lines: M 29 -2 L 6 -1 M 29 2 L 6 2 stroke #a85a0c 1.2 opacity .8. Ankle shade: circle at (-8,0) r 4 same fill? The leg tip covers.
+
+Hmm, foot toes point +x = forward ✓ but pedal at front position: foot forward ✓ fine regardless of crank angle (foot stays forward since counter-rotated) ✓.
+
+Far foot fill #b96a10 stroke #7c420a.
+
+Now legs morph animate: 
+<animate attributeName="d" dur="0.5s" repeatCount="indefinite" calcMode="linear" values="...9 paths..."/>
+Path format consistent: "M402 380Q507.4 456.2 485 576" — spaces fine. Must keep same structure (M,Q) across values ✓.
+
+Wait — earlier endpoints adjusted (−5,−9). Recompute final endpoint list near (pedal minus (5,9)):
+P0 (490,585) → (485,576) ✓
+P1 (476.8,616.8) → (471.8,607.8) ✓
+P2 (445,630) → (440,621) ✓
+P3 (413.2,616.8) → (408.2,607.8) ✓
+P4 (400,585) → (395,576) ✓
+P5 (413.2,553.2) → (408.2,544.2) ✓
+P6 (445,540) → (440,531) ✓
+P7 (476.8,553.2) → (471.8,544.2) ✓
+
+Near leg values string:
+M402 380 Q507.4 456.2 485 576;
+M402 380 Q476.3 486.7 471.8 607.8;
+M402 380 Q452 500.1 440 621;
+M402 380 Q461 495.9 408.2 607.8;
+M402 380 Q481 483.3 395 576;
+M402 380 Q504.2 460.4 408.2 544.2;
+M402 380 Q520.3 434 440 531;
+M402 380 Q521.6 431.1 471.8 544.2;
+M402 380 Q507.4 456.2 485 576
+
+Far leg values:
+M396 386 Q481 483.3 395 576;
+M396 386 Q504.2 460.4 408.2 544.2;
+M396 386 Q520.3 434 440 531;
+M396 386 Q521.6 431.1 471.8 544.2;
+M396 386 Q507.4 456.2 485 576;
+M396 386 Q476.3 486.7 471.8 607.8;
+M396 386 Q452 500.1 440 621;
+M396 386 Q461 495.9 408.2 607.8;
+M396 386 Q481 483.3 395 576
+
+Feet sync: near pedal group starts at angle 0 → pedal at (45,0) local = (490,585) at t=0 ✓ matches near leg KF0 (θ=0) ✓. Far arm drawn pointing (−45,0): at t=0 far pedal at (400,585) = θ180 ✓ matches far leg KF0 (KF4) ✓.
+
+Crank rotation from 0 to 360 dur .5 — at time t, angle=720t°; near pedal angle=720t ✓ leg keyframes at t=k/8*0.5: angle=k*45 ✓ matches keyTimes default (8 intervals evenly) ✓. Use calcMode="linear" (default) with 9 values → keyTimes evenly spaced ✓ perfect sync.
+
+Wheels dur .22s; from 0 to 360. Both wheels.
+
+Dash markings: center line y=674: <line x1="-40" y1="674" x2="1040" y2="674" stroke="#edf1f4" stroke-width="8" stroke-dasharray="70 55" opacity="0.85"><animate attributeName="stroke-dashoffset" from="0" to="125" dur="0.22s" repeatCount="indefinite"/></line>. 125 px per .22s = 568px/s ✓.
+
+Hmm wait direction: increasing dashoffset shifts pattern toward path start? Let me verify: dashoffset d means the pattern begins at distance −d? Spec: "offset into the dash pattern to start the dash". Positive offset shifts pattern backwards along the path: the dash pattern starts earlier, so dashes appear moved toward the path start (left, since path goes left→right) — YES dashes move left ✓.
+
+Second faint dash row y=693: dasharray 26 34, width 5, stroke #7b8590 opacity .5, animate offset 0→60 dur .16s (375 px/s? 60/.16=375 — slower? ground all moves same speed ideally; make to=200 dur .32 → 625px/s ~ similar ✓). Eh: from 0 to 60 dur 0.16 = 375 px/s vs main 568 — inconsistent speeds noticeable? Slight parallax illusion — actually closer rows appear faster! Row y=693 is nearer → should be FASTER: give to=110 dur .16 → 688 px/s ✓ nice depth cue. Main center line 568. Cracks: 550/.45=1222 px/s — cracks nearer bottom? cracks at y 655-695 across — mixed. Make cracks dur .4 → 1375. Hmm cracks on road surface between 655-695: near bottom edge fastest: choose 550/.38s=1447. OK-ish.
+
+Also add horizon glow: thin line y=650 stroke #6f8496 opacity? Road top edge #3a4552 width 2.5.
+
+Stars: circles (60,60,1.4,.5) (140,120,1,.35) (260,40,1.2,.45) (420,90,1,.3) (760,60,1.3,.4) (900,140,1,.35) (860,40,1.1,.4) fill #dfe8f2.
+
+Moon: circle (880,90) r 26 fill #e8eef4 opacity .9 + glow circle r 40 opacity .12? Nice simple. Actually keep: soft moon top-right, subtle. Card top at ~168; moon at (880,90) clear ✓.
+
+Sky gradient stops: 0 #1b2433, .55 #2a3a4d, 1 #46596c.
+
+Road: rect y=650 h=50 fill #1b1f24; top edge line stroke #39434f w2; also gradient on road? add linearGradient roadGrad #242a31→#16191d vertical. ✓
+
+Shadow: ellipse cx 480 cy 654 rx 270 ry 10 fill #000 opacity .5. Under-wheel darker: ellipse (272,655,60,6,.45), (690,655,60,6,.45). Note shadows static (bike doesn't move horizontally — world moves) ✓.
+
+Dust puffs behind rear wheel at (215,635): three circles:
+c1: cx animate 232→140 dur .5s begin 0s; cy 638→612; r 3→12; opacity .4→0 fill #9fb0bd
+c2: begin .17s same
+c3: begin .34s
+All repeatCount indefinite. Values two-state with linear default ✓. Fill-opacity animate: use attributeName="opacity".
+
+Green specks (in bird group, before card):
+s1: circle cx 350 cy 250 r 2.5 fill #aef05a: animate cx 350→250 dur .8s repeat indef; cy 250→242; opacity .8→0; begin 0s
+s2: begin .27s cx 660→560 cy 265→255
+s3: begin .54s cx 500→410 cy 195→188
+Hmm specks start positions relative to card edges (card spans x 335-665, y 170-340): s1 at left edge (350,255), s2 right edge (655,265), s3 top (500,195) ✓ drifting left (wind) fading ✓.
+
+But specks inside bob group — bob ±2.6 fine.
+
+Speed streaks back group: pattern 600:
+<g stroke="#cfd9e2" stroke-linecap="round" opacity="0.28" stroke-width="3">
+ <line x1="120" y1="150" x2="230" y2="150"/> etc with animateTransform translate 0→-600 dur .3s
+lines: (120,150)-(235,150); (430,220)-(515,220); (250,300)-(370,300); (540,90)-(640,90); plus duplicates +600: (720,150)-(835,150); (1030,220)-(1115,220); (850,300)-(970,300); (1140,90)-(1240,90). Span 0..1240; translate −600 loop: pattern period 600 needs elements repeating every 600: I listed 4 base + 4 copies ✓ (each base at x, copy at x+600) ✓ seamless.
+dur .3s → 2000px/s ✓ very fast.
+
+Front streaks: opacity .12 width 2.5 dur .26s translate 0→-600: lines at y 320 (660-740), y 470 (180-260)+copies, y 560? y 560 over road top? road at 650 — ok sky area only: y 320, 460, plus 150? front streaks over bird region x? bird at x 330-870 y 170-620: streaks will cross bird/bike — at opacity .12 fine, adds speed. Lines: (60,460)-(150,460), (660,320)-(755,320), (360,540)-(445,540)? y 540 crosses legs/frame — fine. +600 copies each ✓.
+
+Also add wind swoosh lines coming off card fans? skip.
+
+Saddle detail: under bird hips — mostly hidden; keep small.
+
+Handlebar & bird chest: chest (655,390) — bars at (674,396)+: bird chest just left of bars ✓.
+
+Also front wheel: check bill tip x=854 vs front wheel top: wheel top at y=555−103=452 — bill at y~345-357 far above ✓.
+
+Front of front wheel x=793; bill tip 854 extends beyond ✓ dynamic.
+
+Card right edge x≈665+ rotation; front wheel at 587-793 — card above ✓.
+
+Now frame joints: seat cluster (400,404) vs hip (402,380): body bottom covers seat cluster ✓.
+
+Let me write the saddle: path d="M 360 373 Q 392 357 424 367 Q 400 379 364 376 Z" fill #2a2f35 stroke #14171b 1. Seat post line from (399,402) to (394,372) stroke #7b848e width 6.
+
+Stem+bar: stem M 650 402 L 673 396 stroke #2f353b w 7; bar path M 673 396 C 699 393 711 404 707 420 C 704 433 692 438 683 431 stroke #2f353b w 7 fill none round; tape overlay: M 709 412 C 707 426 696 434 686 430 stroke #ef8b17 w 7 round opacity .95? Tape should be slightly thinner than bar to look wrapped: w 8 under? draw tape width 8 over bar width 7 — tape thicker looks wrapped ✓. Bar-end plug: circle (683,431) r 3 #d8dde2.
+
+Hmm bar hook: drops below pouch region x 683-711 y 393-438 — pouch at x≥706 y≤400: pouch tip region (713,380)... pouch spans x 713-849: bar at x≤711 ✓ clear.
+
+Chainring teeth: circle (445,585) r 21 stroke #454e57 w 6 fill none; dashed teeth circle r 24.5 stroke #454e57 w 2 dasharray 2.5 3.5 fill none; center covered later by bolt.
+
+Rear cog: circle (272,556) r 10.5 stroke #454e57 w 4 fill none.
+
+Chain over cog/ring lines as spec'd.
+
+Wheel details rear (272,556) front (690,555):
+- tire: circle r 95 fill none stroke url(#tireGrad)? plain #1a1d21 width 15; outer edge stroke? add circle r 103 stroke #101215 w 2 (outer edge)? subtle skip.
+- rim: circle r 82 stroke #aeb6bf w 6; inner rim lip circle r 75.5 stroke #7d8790 w 1.5.
+- spin blur disc: circle r 78 fill url(#spinBlur).
+- rotating group: spokes 6 diameter lines to r 79 (y ±79): stroke #c9d0d7 w 2.2; motion arcs: two paths: d="M 0 -66 A 66 66 0 0 1 66 0" stroke #dfe5ea w 4 opacity .35; d="M 0 66 A 66 66 0 0 1 -66 0" same; tread dashed circle r 95 stroke #30363d w 13 dasharray 3 17 opacity .6; valve circle at (0,-60) r 3 fill #d8dde2.
+- hub: circle r 9 fill #59636e stroke #262b31 2; axle dot r 3 #1f2328.
+
+spinBlur gradient: radial: 0% #9aa6b2 opacity .05; 70% #9aa6b2 opacity .12; 100% opacity 0. hmm reverse: edges more blur? center hub visible: keep low center .04, mid .1, edge 0 ✓.
+
+Green hub accent: small circle r 2.8 fill #8be600 on hubs? cute techy: yes add with opacity .9 — ties theme. On both hubs (drawn outside rotating group, after hub).
+
+Frame red: #d23c30; joints: small circles at (445,585) r 7? BB covered by chainring+bolt; seat cluster circle (400,404) r 6 fill #b52e24; head top (650,401) r 6 #b52e24.
+
+Now the neck/head/bill/pouch fills: white shapes need to read against dark: body fill gradient white→#d5dce0. Head fill #fbfdfe. Neck fill same as head. Add subtle stroke to head/neck/body? Body path stroke #aab6bd opacity .5 w1? On dark bg white edges fine w/o. Keep faint stroke for definition: stroke #9fb0ba stroke-opacity .45 width 1.
+
+Wing: fill url(#wingGrad) stroke #a9b6bd op .6 w 1.
+
+Tail plumes fill #eef3f5 stroke #b9c4ca .8 op .8.
+
+Primaries fill #e8eef1 stroke #a9b6bd w 1.
+
+Green highlights list (filter glow, stroke #8be600):
+back double: (w9 op .22) + (w3 op .9): path M 402 371 C 450 355 530 349 592 361
+wing: M 588 367 C 546 357 492 359 450 378 (w2.5 op .8)
+tail: M 388 391 C 352 380 316 375 282 379 (w2.5 op .8)
+crest: M 684 333 C 692 327 703 327 711 332 (w2.5 op .85)
+neck: M 602 354 C 632 341 662 337 686 339 (w2.5 op .8)
+thigh: M 396 397 C 405 388 419 385 431 390 (w2.5 op .75) — drawn after thigh patch ✓ (put thigh patch + its highlight inside bob group at end? Thigh patch must be OUTSIDE bob? Patch covers static leg; patch in bob moves ±2.6 over static leg — fine).
+
+Wait ordering: bob group contains bird visuals; near leg & patch drawn AFTER bob group (patch after leg). Patch highlight after patch. These two outside bob (patch static) — patch static while body bobs: patch edge vs body edge misalign ±2.6px at patch top where it meets belly... patch is soft-edged? It has hard ellipse edge over body — misalignment barely visible since patch sits over belly bottom region where body edge y≈430-448 near patch (patch spans y 383-427): patch top edge inside body ✓ bob keeps it inside ✓.
+
+Put thigh patch + highlight + green thigh stroke after near leg, outside bob. ✓
+
+Also should near leg be bobbed? No ✓ static (attached to pedals).
+
+One more: card straps inside bob after body/wing/before glow ✓; straps: 
+strap1: path M 428 330 C 422 360 416 400 415 446 stroke #f27315 w 13; center line #c65a0e w 5? add highlight #ffb066 w 2.5 offset? Keep two strokes: base w13 #f27315, inner w6 #d45f0e, edge highlight w2 #ffa14e along M 424 336 C 419 365 414 402 413 442.
+strap2: M 570 330 C 576 360 580 405 581 450 similarly.
+Buckles: rect (404,436) w 22 h 13 rx 2 fill #8f99a3 stroke #59636e; rect (570,442) w 22 h 13 rx2 same. Buckle pin line.
+
+Strap top ends at y=330 hidden under card (card bottom ~337 at those x? card bottom edge y = 255+82=337 (local 82) — at x 428: local x = 428−500=−72; rotation −3°: bottom edge y at local x −72: y = 82*cos3 + (−72)*(−sin(−3°))? Point (−72,82) rotated −3°: x' = −72cos(−3)−82 sin(−3) = −72(.9986) −82(−.0523)=−71.9+4.29=−67.6; y'=−72 sin(−3)+82 cos(−3)=72*.0523? wait sin(−3°)=−.0523: x' = x cosθ − y sinθ = −72(.9986) − 82(−.0523) = −71.9 + 4.29 = −67.6; y' = x sinθ + y cosθ = −72(−.0523) + 82(.9986) = 3.77 + 81.9 = 85.6 → global (432.4, 340.6). So card bottom at x≈432 is y≈341 ✓ strap1 top at (428,330) hidden ✓. At x=570: local (70,82): x'=70(.9986)−82(−.0523)=69.9+4.29=74.2; y'=70(−.0523)+82(.9986)=−3.66+81.9=78.2 → global (574,333). Strap2 top (570,330) hidden ✓.
+
+Card local coords for text: "RTX 4090" at y=70 font 27 bold letter-spacing 3 fill #f2f5f7. Add slight green? white. "GEFORCE" small at y=-58 font 14 letter-spacing 8 fill #8be600 opacity .95, text-anchor middle x=0.
+
+Fan bezel screws: skip.
+
+Also add card corner bolts: 4 circles r 3 at (±157,±74) fill #59636e? adds realism ✓.
+
+Green glow ellipse: <ellipse cx="500" cy="250" rx="235" ry="135" fill="url(#greenGlow)"/> in bob group before card; greenGlow radial stops: 0 #8be600 op .38; 45% #76b900 op .18; 100% op 0.
+
+Card drop shadow ellipse on bird back: ellipse cx 505 cy 356 rx 150 ry 14 fill #0c1013 opacity .35 — before straps.
+
+Filter glow def:
+<filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+ <feGaussianBlur stdDeviation="2.6" result="b"/>
+ <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+
+Performance: filter on ~7 small strokes fine.
+
+Now sizes: total elements manageable. Let me now also verify wing path plausibility once more:
+Wing: M 592 366 C 545 356 480 360 440 380 C 420 390 402 402 388 414 C 440 410 500 412 552 412 C 578 406 594 388 592 366 Z
+Upper edge: from (592,366) curving left-down to (440,380) then to tip (388,414). Lower edge: from tip (388,414) via C 440 410, 500 412 → (552,412) then to (592,366) closing. Wing thickness ~35-45 ✓. Tip at (388,414) — beyond tail point (378,400)? Tail plumes go further left to x=276 ✓ layered fine.
+
+Feather lines inside wing: as listed.
+
+Primaries: 
+P1 M 452 384 C 420 396 392 410 368 428 C 400 416 430 404 456 394 Z
+P2 M 470 392 C 442 406 418 420 400 436 C 430 424 452 410 476 400 Z
+P3 M 486 400 C 462 414 442 428 428 442 C 452 430 470 416 492 406 Z
+Flutter rotate center (480,400) values "0;3;0;-3;0" dur .55s? Hmm rotate values need cx cy: "0 480 400;3 480 400;..." ✓.
+
+Tail flutter rotate center (390,398) values "0 390 398;3 390 398;0 390 398;-2 390 398;0 390 398" dur .7s.
+
+Pouch wobble as spec'd center (713,357) dur .8s values "0 713 357;1.3 713 357;0 713 357;-1 713 357;0 713 357".
+
+Bird bob: values "0 0;0 -2.6;0 0" dur .5s — synced with crank (0.5s) ✓.
+
+Also maybe slight rotate on whole bike? no.
+
+Legs: stroke-linecap round, fill none. Near: stroke #ef8b17 w 13. Add leg highlight? inner line can't morph easily (would need second animated path) — skip; add darker outline via wider underlay path? Would double animation size... skip, single stroke fine. Actually a two-tone leg: draw near leg twice: underlay stroke #b45f10 w 15 + overlay #f59a2b w 10 — both animated with same values (duplicate values strings — file grows ~fine). Adds depth ✓. I'll do two paths for near leg, one for far (single #a85a10 w 13).
+
+Far leg behind everything — with slight darker: #9c5210 w 12.
+
+Foot toes near: fill #f59a2b? foot fill #f08c1e; leg overlay #f59a2b close ✓.
+
+Let me reconsider: near leg underlay w15 #c06410, overlay w10 #f7a033. Foot #f08c1e fits between ✓.
+
+Now also "green light catches its feathers" — done via rim strokes + glow ellipse + thigh highlight + crest.
+
+Road dashes: also small reflector posts at horizon? skip.
+
+Check total canvas usage: bike x 177..793 (wheels ±103): rear wheel left edge 169, front right 793 ✓ both fully in frame ✓. Bird+card y 168..630 ✓.
+
+Title: add <title> + <desc> at top ✓ harmless.
+
+One concern: `values` with 9 path strings separated by ";" — must not contain ";" inside ✓.
+
+animateTransform on groups with existing transform attribute: for groups where I add animateTransform as child WITHOUT additive="sum" and the group has NO transform attribute → fine (rotation replaces none). For counter-rotating pedal groups: they have transform="translate(45 0)" AND child animateTransform rotate — non-additive would REPLACE translate with rotate → foot flies to center! Must use additive="sum" for the counter-rotation (rotate added after translate ✓ rotates about pedal local origin ✓). Similarly rotor groups inside fans have no base transform ✓ non-additive fine. Spoke groups: parent translate(cx cy) on outer g; inner rotating g no base transform ✓ fine. Crank rotating group: outer translate(445 585); inner rotate g no base ✓. Counter pedal groups: base translate(45 0) + animateTransform additive="sum" type=rotate ✓. Card buzz: additive sum ✓. Wing/tail flutter groups: no base ✓. Pouch: no base ✓. Bird bob: no base ✓.
+
+Wait — additive="sum" with type="rotate": post-multiplies base: transform = translate(45,0) * rotate(a) ✓ exactly what we want.
+
+Also nested animateTransform both non-additive on same element? None.
+
+Front wheel vs fork draw: fork drawn in frame step (after wheels) ✓ fork over wheel ✓.
+
+Chain drawn after frame before near crank ✓; chain top passes over seat tube (seat tube from (445,585) to (400,404)): chain top line from (445,564) to (272,546) crosses seat tube around x≈400? Seat tube at y≈550: x = 445 + (400−445)*(585−550)/(585−404)= 445 −45*(35/181)=445−8.7=436.3 → chain at x=436: y = 564 + (546−564)*(445−436)/(445−272)=564−18*9/173=563.1 — seat tube at x 436.3 y 550 — chain at (436,563) — chain passes below/in front? Chain drawn after frame → chain over seat tube ✓ physically chain is on drive side ✓ correct.
+
+Down tube crosses chain? down tube from (662,438) to (445,585): near BB region x 445-470 y 560-585; chain top at y 564 x 445: overlap at BB — fine.
+
+Chainstay from (445,585) to (272,556) — bottom chain run (445,606)-(272,566) runs parallel below ✓ (chain outside chainstay on drive side ✓).
+
+Now check near leg over chain lines: leg drawn after ✓ correct.
+
+Rear reflector: small red circle on rear spokes? cute: circle r 4 fill #ff3b30 at (0,-40) inside rotating spoke group of rear wheel → orbits ✓ realistic detail! Add to rear wheel rotating group: rect/circle at (0,-38) r 4 fill #e8452e stroke #902318 — orbiting reflector ✓ lovely.
+
+Green light also on rider? enough.
+
+Font: use font-family="Arial, 'Helvetica Neue', sans-serif".
+
+Also letter "RTX 4090" maybe italic skew for speed? Keep upright bold.
+
+Text may render before fonts fine (system font).
+
+Edge case: `begin="-0.05s"` etc valid ✓.
+
+Let me also add subtle animation to green glow ellipse opacity: animate opacity .7;1;.7 dur 1.4s ✓ pulsing power.
+
+And hub dots pulse: animate opacity values ".7;1;.7" dur 1.1s ✓.
+
+Now — dust puff colors on dark road: #8d9aa6 opacity start .35 ✓.
+
+Compose final SVG. Structure with comments? Comments allowed (not commentary text outside). I'll include minimal comments to organize — safe (they're part of SVG). The user said no commentary — XML comments are part of the file; borderline. I'll include a few short section comments — helpful and standard. Should be fine.
+
+Let me write out all coordinates carefully now.
+
+Also wheel positions: rear (272,556), front (690,555) — unify y=556 both. Front axle (690,556). Fork: M 665 444 Q 680 505 690 556.
+
+Ground: wheel bottom = 556+95(tire mid)+7.5(half width) = 658.5. Road top 650 — tire sinks 8px into road?? Tire outer edge = 95+7.5=102.5 → bottom 658.5. Road surface top at 650: tires overlap road by 8.5px — looks like slight sink; better ground line at 658: set road top y=655? Then shadow at 660. Let me set: road rect y=655 h=45 (655-700). Tire bottom 658.5 — sink 3.5 ok (contact flattening). Shadows ellipse cy 656. Dash center line y=678; faint row y=692; edge line y=661.
+
+Cracks y 660-696.
+
+Horizon edge line at y=655.5 stroke #46525f w 2.5.
+
+Recheck crank BB (445,585) — chainring bottom 585+24.5=609.5 above ground ✓ pedal lowest 630+foot ~640 above 655 ✓ clearance ✓.
+
+Wheel r=95 → top 461. Card bottom 340 — clear of front wheel top ✓.
+
+Saddle (394,368) vs card bottom 341 at x≈394? Card spans x 335-665: at x=394 card bottom y≈341-345; saddle top 368 — gap ✓.
+
+Bird belly bottom ~450 vs top tube y≈404-406: belly drapes 45px below top tube — over down tube region x 460? Down tube from (662,438) to (445,585): at x=500, y≈438+ (585−438)*(662−500)/(662−445)= 438+147*162/217=438+109.8=547.8 — down tube at (500,548) well below belly 450 ✓ visible gap ✓ frame visible under belly ✓.
+
+Belly vs top tube: body covers top tube from x≈415-585 ✓ (rider body in front of tube) ✓ correct.
+
+Strap1 ends 446 — near belly edge at x 415: belly bottom ~432 at x 415 → strap extends to 446 below outline by 14px — reads as wrapping under ✓. Strap2 ends 450 at x 581: belly bottom at x 581 ≈ 412? Body: bottom edge curve C (560,452)(460,448)(410,430) — at x 560 y≈452; at x=581: between (552? ) body chest-bottom: outline near (596,?)... chest bottom at (640,438). At x=581 bottom ≈ 448 ✓ strap end 450 ≈ outline ✓ ok.
+
+Wait body path: M 378 400 C 420 362 500 352 580 360 C 602 362 630 368 655 390 C 668 412 660 432 640 438 C 560 452 460 448 410 430 C 390 422 380 412 378 400 Z. At x 581 bottom edge on curve C 560 452 460 448 410 430 (from (640,438)): t small → near (640,438)→(560,452): at x≈580 y≈445. Strap2 to 450 ✓.
+
+Neck start (592,372): body top edge at x 592: between (580,360) and (610,366)+chest: ~y 363. Neck path covers from y 344? My neck path: M 592 372 C 620 344 660 332 690 336 ... top edge of neck rises from (592,372) to (690,336). Body top at (580,360): junction smooth-ish ✓. Add shoulder blend: body drawn first, neck over ✓.
+
+Chest front: body chest edge (655,390)→(668,412)→(640,438): bird chest bulge in front of head tube (650,402) ✓ tucked ✓.
+
+Head circle (700,348) r21: overlaps chest top? chest top edge near (630,368)-(655,390): head at (679-721,327-369) — chest edge at x 660 y≈378 — head bottom 369 above ✓ gap; neck connects ✓.
+
+Bill base x 712-714: head right edge 721 ✓ base inside ✓.
+
+Eye (709,341): inside head ✓ (dist from center (9,−7) ✓).
+
+Crown highlight at y≈327-333 top of head ✓.
+
+Moon at (880,90): bill tip 854, y 345 — moon higher ✓.
+
+Card top 168; moon at 64-116 — clear.
+
+Stars avoid card area: (60,60),(150,130),(880? near moon skip),(940,60),(320,50),(760,45),(60,300)? card spans x335-665 y168-340: star (320,50) ok, (760,45) ok, (940,60) ok, (150,130) ok, (60,300) ok? x60 outside card ✓.
+
+Speed streak back at y 90-300 crosses card region x 335-665 — drawn behind card ✓ fine.
+
+Front streaks cross everything lightly ✓.
+
+Now write values strings precisely.
+
+Near leg (two paths, same values):
+V_near = "M402 380 Q507.4 456.2 485 576;M402 380 Q476.3 486.7 471.8 607.8;M402 380 Q452 500.1 440 621;M402 380 Q461 495.9 408.2 607.8;M402 380 Q481 483.3 395 576;M402 380 Q504.2 460.4 408.2 544.2;M402 380 Q520.3 434 440 531;M402 380 Q521.6 431.1 471.8 544.2;M402 380 Q507.4 456.2 485 576"
+
+V_far = "M396 386 Q481 483.3 395 576;M396 386 Q504.2 460.4 408.2 544.2;M396 386 Q520.3 434 440 531;M396 386 Q521.6 431.1 471.8 544.2;M396 386 Q507.4 456.2 485 576;M396 386 Q476.3 486.7 471.8 607.8;M396 386 Q452 500.1 440 621;M396 386 Q461 495.9 408.2 607.8;M396 386 Q481 483.3 395 576"
+
+dur="0.5s".
+
+Foot paths near/far as designed.
+
+Spokes lines: y1=-79 y2=79, rotates 0/30/60/90/120/150.
+
+Motion arcs: path d="M -66 0 A 66 66 0 0 1 0 -66" (quarter top-left→top) and d="M 0 66 A 66 66 0 0 1 66 0"? For swirl variety two arcs at opposite quadrants: arc1 from (-66,0) to (0,-66) sweep 1 (clockwise) ✓; arc2 from (66,0) to (0,66) sweep 1 ✓.
+
+Reflector on rear rotating group: circle cx 0 cy -40 r 4.5 fill #e8452e stroke #7e1d12 1.
+
+Blade def & fans.
+
+Also fan sheen gradient def: radialGradient fanSheen: stops: 0 #ffffff op .07; 65% #aeb9c4 op .10; 100% #aeb9c4 op 0.
+
+spinBlur radialGradient: 0 #aeb9c4 .04; 60% #aeb9c4 .11; 100% op 0.
+
+greenGlow radial: 0 #8be600 .4; 50% #76b900 .16; 100% 0.
+
+skyGrad linear y1=0 y2=1: 0 #1b2433; 55% #2a3a4d; 100% #47596b.
+
+roadGrad: 0 #262c34; 100% #171a1f.
+
+bodyGrad linear: 0 #ffffff; 70% #eef2f4; 100% #d3dbe0.
+
+wingGrad: 0 #f7fafb; 100% #ccd6db.
+
+billGrad linear (x): 0 #ffb03a? vertical better: gradientUnits objectBoundingBox default x1=0 y1=0 x2=0 y2=1: top #ffb748, bottom #ec7c12.
+
+pouchGrad: top #f9a63a bottom #dd750e.
+
+cardGrad: 0 #2e353d; 100% #161a1f.
+
+rimGrad? skip.
+
+Tire: plain #17191d + rotating dashed tread.
+
+OK — also add a subtle reflection of green on road under bike? ellipse cx 500 cy 656 rx 200 ry 6 fill #76b900 opacity .08 — cheap & pretty ✓ (draw after road markings before shadow).
+
+Write the final file. Estimate length ~ 350 lines. Let me carefully produce it.
+
+Order recap in markup:
+
+<svg xmlns viewBox="0 0 1000 700">
+ <title/><desc/>
+ <defs>gradients, blade, filter</defs>
+ <rect sky/>
+ <g stars/>
+ <circle moon + halo/>
+ <rect road/>
+ <line edge/>
+ <line dashes main + anim/>
+ <line dashes faint + anim/>
+ <g cracks + anim/>
+ <ellipse green road glow/>
+ <g streaks back/>
+ <ellipse shadow big/><ellipse w1/><ellipse w2/>
+ <g dust puffs/>
+ <!-- far side -->
+ <path far leg + anim/>
+ <g far crank: translate(445 585) > rot g > arm line (to -45), pedal g translate(-45 0) additive counter-rot > pedal rect + far foot path + toe lines </...>
+ <!-- wheels -->
+ <g rear wheel: translate(272 556): tire circle, rim circles, blur disc, <g rot> spokes, arcs, tread, reflector</g>, hub, green dot>
+ <g front wheel same (no reflector? give front a valve only; rear reflector + valve) >
+ <!-- frame -->
+ frame paths, head tube, fork, seat post, saddle, stem, bar, tape, plug, lugs
+ rear cog, chainring circles, chain lines (2 with dash anim)
+ <!-- near crank -->
+ <g translate(445 585)><g rot>arm lines, <g translate(45 0)><g additive counter>pedal, near foot, toes</g></g></g></g>
+ bolt circle
+ <!-- near leg -->
+ two paths with anim (underlay, overlay)
+ <!-- bird -->
+ <g bob>
+   tail plumes group (flutter)
+   body path
+   wing path + feather lines
+   primaries group (flutter)
+   rim highlights (back x2, wing, tail)
+   neck path, head circle
+   crest strokes
+   eye patch, eye, glint, brow
+   upper bill, nostril
+   pouch (wobble) + shine
+   crown highlight
+   card shadow ellipse on back
+   straps + buckles
+   green specks x3
+   glow ellipse
+   <g card translate rotate> buzz anim, rect, edge lines, corner bolts, fans x3 (bezel, recess, rotor(5 blades)+anim, sheen, hub, hub dot), texts </g>
+ </g>
+ <!-- thigh -->
+ thigh patch ellipse, thigh green stroke
+ <!-- front streaks -->
+ <g streaks front/>
+</svg>
+
+Wait: thigh patch after bird group but before near leg? Patch covers leg upper: patch AFTER leg. But patch is white feather — should be over leg ✓. Order: bird group → near leg paths → thigh patch → thigh highlight. Hmm earlier I said crank before bird, leg after bird ✓ consistent.
+
+But hold on: near leg after bird group means leg draws over straps/glow (x region 402-507 y 380-620): straps at x 404-426 y 330-458: leg crosses strap1 region? Leg at y 440: x≈? At KF0 t: between start(402,380) ctrl(507,456) end(485,576): at y≈440 x≈470 (t≈.4: pos=(1-.4)²*402+2*.4*.6*507+.16*485 = .36*402+.48*507+.16*485=144.7+243.4+77.6=465.7; y=.36*380+.48*456+.16*576=136.8+218.9+92.2=447.9) → (466,448) — strap1 at x 413-426 — no overlap ✓. Knee max x ~507 at y~456 (control, actual curve max x ≈ 495) — strap2 at 570-581 ✓ no overlap. Good, leg never crosses straps.
+
+Leg over wing? Wing bottom edge y≈412 at x 440-552; leg at y 412 x≈445? At y≈412: t≈.28: x=.5184*402+.4032*507+.0784*485=208.4+204.4+38=450.8; y=.5184*380+.4032*456+.0784*576=197+183.9+45.2=426.1 hmm at t .28 y=426; find y 412: t≈.22: x=.6084*402+.3432*507+.0484*485=244.6+174+23.5=442.1; y=.6084*380+.3432*456+.0484*576=231.2+156.5+27.9=415.6 ≈ (442,416) — wing lower region (440,380)-(552,412): leg tip at (442,416) just below wing lower edge ~410 → slight overlap 5px: leg over wing edge 5px — fine (near leg in front) ✓.
+
+Leg over primaries: primaries tips region (368-430, 404-444): leg passes (442,416)→ below-left? P3 tip (428,442): leg at y 442 x≈466 — right of P3 tip ✓ minor overlap possible with P1 body at (452-456, 384-394)? leg at y 390 x≈425 (t .1: x=.81*402+.18*507+.01*485=325.6+91.3+4.85=421.7;y=.81*380+.18*456+.01*576=307.8+82.1+5.8=395.7) → (422,396): P1 spans (452,384)-(368,428): at y 396 P1 edge x≈? P1 upper curve from (452,384) C(420,396)(392,410)(368,428): at y≈396 x≈430; leg at (422,396) — overlaps P1 edge by ~8px → leg over feather tip — acceptable.
+
+OK.
+
+One more consideration: the "green light catches feathers" should be clearly visible — my rim strokes are green #8be600 bright ✓ with glow ✓.
+
+Also add faint green tint to wing feather lines? skip.
+
+Bird bob group also includes glow ellipse — bobbing glow ok.
+
+Let me also add small "RTX" glow pulse on card text? add <animate opacity .85;1;.85> on text? fine skip.
+
+Also 4090 text may collide with pedals? card bottom 340 ✓.
+
+Double-check counter-rotation additive on pedal groups AND that parent rotating group's animateTransform is non-additive replacing nothing — parent has no transform ✓.
+
+Edge: <g transform="translate(45 0)"><g><animateTransform type="rotate" additive="sum" .../></g></g> — wait the inner g with additive sum but NO base transform: additive to identity ✓ works (sum with underlying identity). Actually simpler: put animateTransform directly on translated group with additive="sum": <g transform="translate(45 0)"><animateTransform additive="sum" .../>...</g> ✓ compact.
+
+Same for far: translate(-45 0).
+
+Crank arms: near arm from (0,0) to (45,0); also add small pedal-spindle: pedal rect centered origin ✓.
+
+Foot toe lines: M 28 -2 L 4 -1 and M 27 3 L 5 2 stroke #a85a0c.
+
+Wing feather lines (3).
+
+Now chain dash animation: chain top: from="0" to="12" dur="0.14s"; bottom from="12" to="0" dur="0.14s". Period dasharray 7+5=12 ✓ seamless.
+
+Center road dash: dasharray 70 55 → period 125; to=125 dur .22 ✓. Faint row: dasharray 26 34 period 60; to=60 dur .09? speed 667 px/s ✓ (near edge faster). Use dur .09s.
+
+Cracks: translate anim 0→-550 dur .4s linear repeat. Crack lines (5 pairs? I said cracks at 60,310 + repeats +550): lines:
+L1 M 60 668 L 150 664
+L2 M 310 684 L 402 688
+L3 M 610 668 L 700 664
+L4 M 860 684 L 952 688
+L5 M 1160 668 L 1250 664
+L6 M 1410 684 L 1502 688
+stroke #3a424d w 3.5 opacity .9 linecap round.
+
+Streaks back group: animateTransform translate from "0 0" to "-600 0" dur "0.3s" repeatCount indefinite. Lines listed. Add also 2 longer streaks upper: (900,60)-(1010,60)? keep 8 lines as planned:
+(120,150)-(235,150); (720,150)-(835,150);
+(430,220)-(515,220); (1030,220)-(1115,220);
+(250,300)-(370,300); (850,300)-(970,300);
+(540,88)-(640,88); (1140,88)-(1240,88).
+Pattern period 600 ✓ (each has copy at +600; translate −600 maps copy→base ✓). Also need copies beyond x>1000? At translate 0, lines up to 1240 visible partially (canvas 1000) — fine; when translated −600, base lines move to negative — copies cover ✓. But at translate 0 lines at x 1030-1240 partially visible ✓ intended.
+
+Front streaks: (60,460)-(150,460)+(660,460)-(750,460); (660,320)-(755,320)+(1260? +600=1260,320)-(1355,320); (360,540)-(445,540)+(960,540)-(1045,540). period 600 ✓ dur .26s.
+
+Hmm y=540 streak crosses legs area x 360-445 — legs at x 400-520 y 540: streak visible through? It's in front, opacity .12 — subtle speed ✓.
+
+Dust puffs: three circles with 4 animates each (cx, cy, r, opacity). begins 0s/.17s/.34s, dur .55s.
+
+Green specks: three circles with cx,cy,opacity anims, dur .85s, begins 0/.28/.56.
+
+Pouch shine path ✓.
+
+Brow line ✓.
+
+Crest: two strokes: M 686 332 C 672 324 658 322 648 327; M 690 337 C 676 331 664 331 655 335 stroke #eef3f5 w 4.5 round. Plus green tip overlay on first: M 660 325 C 654 325.5 650 326 648 327 stroke #8be600 w 2 glow op .8? small ✓ maybe skip crest green; keep crown highlight covering.
+
+Neck shape path recheck — write: M 590 374 C 616 346 656 332 688 335 C 704 337 715 344 719 353 L 719 363 C 700 356 672 356 649 366 C 632 373 620 383 614 393 C 602 388 593 381 590 374 Z ✓.
+
+Head circle (700,348) r 21 fill #fbfdfe.
+
+Also chin/pouch junction: pouch starts (713,357) — inside head bottom region ✓.
+
+Upper bill path: M 711 341 L 851 345 Q 861 346 856 352 Q 850 357 842 356.5 Q 780 359 712 357 Z — includes slight tip hook via the Q 856 352 → 842 356? Let me simplify: M 711 341 L 850 344 Q 862 346 855 353 L 848 356 Q 782 360 712 357 Z. Tip: from (850,344) curve to (855,353) then to (848,356): hook bump ✓. Nostril M 722 344.5 L 737 345.5.
+
+Bill seam line: M 713 356 L 846 356 stroke #d97a1c w1 opacity .8 — separates upper/lower ✓ (pouch top edge along same).
+
+Now wheel spin dur .22s might be very strobe-y; .24s fine. Keep .22.
+
+Also cranks dur .5 vs wheel .22: ratio 2.27 ✓.
+
+Front hub green dot: both hubs: circle r 2.6 fill #8be600 opacity .9 with pulse animate.
+
+Let me now also make sure the near crank arm highlight line width 3 length same.
+
+Write everything. Also include preserveAspectRatio default.
+
+Sizes of numbers with decimals fine.
+
+One more: `filter="url(#glow)"` on green strokes — 7 filters instances; ok.
+
+Also the big glow ellipse uses gradient — cheap.
+
+Let me write the SVG now, being meticulous with syntax. Use double quotes. No markdown. Start <svg ...> end </svg>.
+
+Also add `<rect>` sky full 1000x700.
+
+Final check on text: "RTX 4090" font-size 27 bold; letter-spacing 3. Also small "GEFORCE" green 14px letter-spacing 8 at y -58. Add tiny "· 600W TDP ·"? no.
+
+Add small heat vent lines at card bottom? little vertical slits near bottom corners: 3 lines each side: skip — enough detail.
+
+Write it.
+
+Also — user: "Return raw animated SVG. Start with <svg and end at </svg>." — output exactly the SVG markup, nothing else. I'll comply.
+
+Let me draft the full document mentally then output.
+
+Blade id: ensure `<path id="blade" .../>` in defs, referenced via `<use href="#blade" transform="rotate(72)"/>`. Use xlink? Modern browsers support href on use ✓. Include both href and xlink:href for safety? xlink namespace needs declaration xmlns:xlink. I'll declare xmlns:xlink and use xlink:href AND href? Just href is fine in all modern browsers; but adding xlink adds compatibility. I'll use href only (Safari ≥12 ok).
+
+Fan rotor group:
+<g>
+ <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.18s" begin="-0.05s" repeatCount="indefinite"/>
+ <use href="#blade"/>
+ <use href="#blade" transform="rotate(72)"/>
+ ... 144,216,288
+</g>
+
+Blades fill set on #blade def: fill #454e59 stroke #616c78 stroke-width 1.
+
+Fan y center: -2; positions cx -102, 0, 102 → groups transform="translate(-102 -2)" etc.
+
+Sheen circle r 43.
+
+Hub: circle r 12 fill #1b2026 stroke #59636e sw 1.5; dot r 3.5 fill #8be600 filter glow + opacity anim.
+
+Recess ring: circle r 40 fill none stroke #262c33 sw 7 — drawn UNDER blades? Draw: bezel r47 fill #101318 stroke #4a525c 2.5; recess ring r 40 stroke #262c33 sw 7 fill #0b0e11? make recess: circle r 40 fill #0b0e11; then rotor; then sheen; hub.
+
+Order per fan: bezel circle (fill dark), recess circle, rotor g, sheen circle, hub, dot.
+
+Card rect: x -165 y -82 w 330 h 164 rx 14 fill cardGrad stroke #464e58 sw 2.
+
+Corner bolts: circles r 2.8 fill #59636e at (-156,-73),(156,-73),(-156,73),(156,73)? bottom corners near text? y 73 collides text baseline 70 spanning x±80: bolts at ±156 clear ✓.
+
+Top green edge: M -152 -75 L 152 -75 stroke #8be600 sw 2.5 opacity .9 filter glow.
+Bottom faint: M -152 79 L 152 79 stroke #76b900 sw 1.5 opacity .35.
+
+Buzz: animateTransform additive sum translate values "0 0;0 1.3;0 0" dur .18s.
+
+Card group base transform translate(500 255) rotate(-3) ✓.
+
+Glow ellipse before card: cx 500 cy 248 rx 235 ry 132 fill url(#greenGlow) with opacity anim .75;1;.75 dur 1.4s.
+
+Card shadow on back: ellipse cx 505 cy 354 rx 150 ry 13 fill #070a0d opacity .4.
+
+Specks before glow.
+
+Straps before glow? Straps over body; glow over straps tints them greenish — fine draw glow after straps (glow additive-ish visual).
+
+Actually glow ellipse center on card — covers straps top — fine.
+
+Thigh patch AFTER bird group & after near leg:
+<ellipse cx="420" cy="404" rx="37" ry="23" transform="rotate(48 420 404)" fill="url(#bodyGrad)"/>
+Hmm bodyGrad gradient direction vertical relative bbox — rotated patch: gradient rotates with element ✓ fine.
+Add patch shading stroke? give stroke #c3ccd2 opacity .5 w 1.
+Thigh green: path M 395 396 C 404 387 418 384 431 389 stroke #8be600 sw 2.5 op .8 filter glow fill none.
+
+But patch also covers part of wing lower edge (wing bottom y≈412 at x 440; patch spans x 383-457 y 381-427) — patch over wing lower-left edge — reads as thigh feathers over wing — acceptable? Bird thigh is forward-low; wing tip behind... slight overlap ok visually (feathers on feathers).
+
+Also patch covers strap1 top? strap1 at x 404-426 y 330+: patch top region y 381+ at x 404-440: strap1 crosses patch zone (x 413-426, y 381-446): patch drawn after straps → patch covers strap mid-section?? Strap1 visible from 330-381 (above patch) then hidden under patch 381-427, then visible 427-446 below patch — strap appearing/disappearing = looks like strap goes BEHIND thigh ✓ actually correct! Strap wraps body; thigh in front of strap ✓ physical ✓ nice accident.
+
+But wait strap drawn in bob group, patch static: relative shift 2.6px — fine.
+
+Near leg drawn AFTER bird group but BEFORE patch ✓ leg hidden under patch top ✓ emerges below ✓.
+
+Hmm wait, order: bird group (with straps) → near leg (drawn over straps region? leg x 402-445 y 380-620 crosses strap1 zone x 413-426: at y 400 leg x≈? t .17: x=.6889*402+.2822*507+.0289*485=276.9+143.1+14=434; y=.6889*380+.2822*456+.0289*576=261.8+128.7+16.6=407.1 → (434,407): strap1 at x≈416 (y 400) — leg right of strap ✓ no overlap mostly. At y 430: t .23 → x=.5929*402+.3542*507+.0529*485=238.3+179.6+25.7=443.6; y=.5929*380+.3542*456+.0529*576=225.3+161.5+30.5=417.3 hmm recompute: t=.28: y=.5184*380+.4032*456+.0784*576=197+183.9+45.2=426.1, x=450.8. So leg at (450,426) — strap at 414 — clear ✓. Leg never overlaps strap1 ✓ (strap1 fully behind patch/body anyway).
+
+OK good.
+
+Now saddle: mostly hidden behind body/patch? Saddle at (360-426, 356-380): body covers region? Body bottom edge at x 400-426: y≈430 — body covers saddle area (body interior from top 360 down to 430) — saddle completely hidden?! Body drawn after saddle → saddle invisible. Hmm — bird sitting ON saddle: saddle should peek below body? Body bottom at x 390-420 is y≈425-432; saddle at y 356-380 — fully inside body silhouette → hidden. That's fine actually (bird's belly covers saddle) — but then "sitting on saddle" reads via hips at saddle height ✓. Keep saddle drawn (harmless) — or skip saddle to save bytes? Keep — tiny.
+
+Seat post visible below body? post (399,402)-(394,372): inside body ✓ hidden. Fine — frame's seat tube emerges below body at y>430 ✓ visible ✓.
+
+So bird body hides saddle/post/top-tube-joint — ok, natural rider occlusion.
+
+Top tube visible from x 585-651 (right of body) and left of body? Body left edge x=378 — top tube from 400: fully covered until 585?? Body spans x 378-668 at top tube height y 404? Body at y 404: interior x from ~385 to chest 660 → top tube hidden 400-655, visible only near head tube 655-651... Top tube essentially hidden → frame looks missing top tube! Problem: viewer must see diamond frame. Body bottom y 430-450 covers y=404 line across x 385-655 — yes top tube hidden.
+
+Fix: raise body (reduce belly sag) so top tube shows below belly: belly bottom min y ≈ 430? Top tube at y 404 — need belly bottom ABOVE 404?? Impossible (hips at 380, body thickness ~70 → bottom 445). Real cyclists: top tube hidden behind leg/body partially but visible mid. Our body is very deep (fat pelican). Options: (a) accept occlusion — frame reads via down tube, seat tube, stays, fork: still diamond-ish visible; (b) raise top tube? Diamond frame top tube parallel near saddle: saddle at 368, top tube 404 — realistic. Bird belly at 448 covers it. Hmm.
+
+Better: make the bird slimmer: belly bottom at ~415? Body from back 358 to belly 415: thickness 57 — slimmer pelican tucked. Then top tube at 404: belly bottom 415 still covers by 11px at deepest; body bottom curve: deepest mid-belly 415 → top tube visible in segments where belly >? covered where belly y > 404: most of span. Ugh.
+
+Alternative: lower top tube? "Classic diamond frame" — could make a mixte/step? No.
+
+Alternative: body higher: hips on saddle at 380, but body is HORIZONTAL tucked: back at 358, belly at ~410: thickness 52. Top tube 404 → belly covers 404-410 band only near mid → tube visible at x where belly bottom < 404: near chest (x>600) belly rises toward chest (chest bottom at (640,438)?) hmm chest bottom low again.
+
+Honestly, partial occlusion is realistic — real photos: rider's body hides much of top tube; frame still reads as diamond from down tube + seat tube + stays. With belly bottom ~435 and top tube 404: top tube fully hidden mid, visible near head tube junction (x 655-651) tiny bit and near seat cluster (400-415?) body at x 400 bottom 430 → hidden. So top tube invisible → frame loses diamond signature.
+
+Compromise: slim body: belly max depth y≈420 at x≈520; at x 460-560 belly bottom 415-420; top tube 404-406 → still covered. Hmm.
+
+Make top tube slant DOWN toward rear? Classic diamond has horizontal top tube; some have slight slope. If top tube from seat cluster (400, 415) to head (651,404)? Seat cluster at 415 (shorter seat tube). Belly bottom 420 → tube at 415 hidden by ≤5px at belly deepest only; visible most of span! Let's do: seat tube BB(445,585)→(402,415); seat post to saddle (396,385)?? But hips at (402,380)... saddle top then ~378: seat post from (402,415) to (397,382): post visible length 33 — partially hidden by body (body bottom at x 400 ≈ 428) → post hidden above 428? post spans 382-415 — hidden behind body (body covers y<428 at x≈400) — fine invisible.
+
+Top tube: (402,415)→(651,406): visible where belly bottom < tube y: belly at x 460: 420 vs tube y ≈ 413.8 → covered by 6px; x 520: belly 422 vs tube 411.6 covered; hmm belly deepest 422 at 520. Tube visible where belly bottom y < tube y: near x 600: belly ≈ 430? Let me re-derive body with slimmer belly:
+
+Body path v2: M 378 396 C 418 360 498 350 578 358 C 604 360 632 368 655 388 C 667 408 660 426 642 434 C 560 448? — I want belly bottom ~424 max. Let bottom curve: C 560 444 470 440 412 424 → belly max ≈ 444 at x 560?? I keep making belly deep. Let me deliberately set belly bottom control: bottom edge from chest-bottom (642,434) to tail (378,396) via C (560,446) (460,440) (412,424): curve dips to ~y 440 around x 540. That's deep again because chest bottom at 434.
+
+The chest is in front of head tube (needs to reach y≈430 at x 640 to look tucked over bars? Chest bottom 434 at x 642 — chest bulges down in FRONT of head tube (650,402-665,444): chest at x 642 y 434 is left of head tube — covers head tube top region? Head tube x 650-665: chest edge at x 642-655 y 388-434: overlaps head tube top (650,402): chest covers upper head tube ✓ tucked look ✓.
+
+Top tube (402,415)→(651,406): body interior at y 415: from x≈390 to chest edge x≈? chest boundary at y 415: between (655,388)C(667,408)(660,426): chest outer edge x≈665 at y 415 — so body covers top tube across full 402-651?! Because chest bulges to 665 > 651. Damn.
+
+So with a deep-chested tucked bird, top tube fully hidden. Accept? The "diamond" is conveyed by: down tube (visible below belly from y≈450 down: down tube from (662,438)→(445,585): visible portion where below body outline: body bottom ~440 max at x 560; down tube at x 560: y = 438+(585−438)*(662−560)/(662−445)=438+147*102/217=438+69=507 ✓ visible from x≈? where tube y > body bottom: at x 600: tube y=438+147*62/217=480 vs body bottom at x600 ≈ 425 ✓ visible. Down tube visible from head tube down ✓. Seat tube: BB(445,585)→(402,415): at y 450: x=445−43*(585−450)/170=445−34=411: body bottom at x 411 ≈ 424 → tube visible below 424 ✓ visible segment 424-585 ✓. Seat stays (402,415)→(272,556): visible except near body tail (body tail at (378,396), bottom edge to (412,424)): stay at x 380: y≈? line from (402,415) to (272,556): at x 380: y=415+ (556−415)*(402−380)/(402−272)=415+141*22/130=438.9 — body at x 380 bottom ≈ 405? Body tail region: path bottom near (378,396)-(412,424): at x 380, bottom edge ≈ 402 → stay at (380,439) visible ✓. So frame reads: down tube, seat tube, both stays, fork, head tube ✓ diamond suggested minus top tube ✓ acceptable — classic bikes partially occluded is natural. ALSO: I can add a hint: draw top tube anyway; where body covers, hidden. Fine.
+
+Wait, but actually top tube might peek BELOW belly if belly bottom above 415? Belly at x 500: bottom edge from curve C(560,446)(460,440)(412,424) — from (642,434): parametrize roughly: at x 500 y≈441. So no.
+
+Alternatively RAISE the whole body 12px? Hips fixed at saddle... skip — accepted occlusion. Actually, let me lower top tube to 425: from seat cluster (403,428) to head (652,410)? Sloped "compact" geometry — modern classic-ish. Then tube visible below belly? Belly bottom 440-446 at x 460-560 → tube y 410-428 → at x 500 tube y≈419 vs belly 441 → hidden. Still hidden mid; visible x<440 (belly 424-430 vs tube 422-428 ~borderline) and x>600 (chest covers to 660...). Meh — same.
+
+FINE. Occlusion accepted; frame reads through other tubes. Also add the top tube drawn (visible tiny near head tube above? head tube top (650,402) — chest covers to x 660 → hidden too).
+
+Hmm, actually let me shrink belly depth a bit anyway for a racer look: bottom edge: from (642,432) C (566,442) (474,438) (414,420) — belly max ~442 at x 530. Whatever — as computed.
+
+Simplify body final path:
+M 378 396
+C 418 360, 498 350, 578 358
+C 604 360, 632 368, 655 388
+C 668 407, 662 424, 644 432
+C 566 444, 474 440, 414 420
+C 392 412, 380 404, 378 396
+Z
+
+Belly max ≈ 442 at x≈545; at x 414 bottom 420; tail tip (378,396).
+
+Hip (402,380) inside ✓. Wing over back ✓.
+
+Card shadow ellipse cy 354 on back (back top ~356 at x 505 ✓).
+
+Back highlight path: M 402 368 C 450 353 528 347 590 358 ✓ along back.
+
+Wing top at 366 — below back edge 353? Wing: M 592 364 C 545 354 480 358 440 378 C 420 388 402 400 388 412 C 440 408 500 410 552 410 C 578 404 594 386 592 364 Z ✓.
+
+Neck start (590,374) inside body near shoulder ✓ (body top at x 590 ≈ 361; neck covers 335-393 there) ✓.
+
+OK also seat cluster at (403,428)? Seat tube: BB(445,585) → (403,428). Seat stays from (403,430) → (272,556). Top tube (403,428) → (651,406). Slightly sloped compact frame — still "classic diamond" silhouette ✓. Seat post (403,428)→(398,386) hidden mostly ✓ saddle at (362-426, 366-386): saddle path M 362 382 Q 394 366 426 376 Q 400 388 366 384 Z — hidden behind body? body bottom at x 400: 421 → saddle (y 366-388) hidden ✓ whatever.
+
+Chain stay BB→(272,556) ✓ visible below body? at x 350: y=585−29*(445−350)/(445−272)=585−29*95/173=569 ✓ visible ✓.
+
+Down tube (662,438)→(445,585) ✓.
+
+Head tube (649,400)→(665,444): chest covers x 649-655? chest outer edge at y 400-430: chest edge path (655,388)C(668,407)(662,424)(644,432): at y 400: edge x≈662; at y 420: x≈665; so chest covers head tube entirely?! Head tube x 649-665 vs chest covering until x 662-665 — head tube peeking barely at 663-665. Hmm chest is drawn after frame → covers. Head tube invisible → fork emerges from chest — looks odd? Fork visible from below chest (y>432): fork (665,444)→(690,556) ✓ visible; head tube hidden — acceptable (chest against steering area). Move chest slightly left? Chest edge control (668,407): reduce to (660,405)? Then chest edge x≈658 at y 410 — head tube (649-665) partially visible right of chest edge (658-665) ✓ a sliver of red head tube + fork crown visible ✓ better.
+
+Adjust body chest: C 660 406, 656 422, 640 431 for the front-bottom: full: 
+M 378 396 C 418 360, 498 350, 578 358 C 604 360, 632 368, 655 388 C 662 400, 660 418, 642 430 C 566 442, 474 438, 414 420 C 392 412, 380 404, 378 396 Z
+Chest edge max x≈661 at y≈407 — head tube sliver visible ✓.
+
+Also neck front meets chest top ✓.
+
+Now near-crank bolt circle after near crank: (445,585) r 7 — drawn before near leg ✓.
+
+Chainring drawn after frame: also a second inner circle r 8 #262b31? bolt covers.
+
+Green rim-light on frame? skip.
+
+Road: rect x0 y655 w1000 h45 fill roadGrad.
+Edge line y 660: stroke #4a5663 w 2 opacity .7? Solid line static — motion invisible — fine as road edge.
+Center dashes y 679 w 7.5 #eef2f5 op .9.
+Faint dashes y 694 w 4.5 #7d8793 op .45 dash 26 34 anim to 60 dur .09s.
+
+Wait faint dashes at y 694 near bottom — bottom edge of canvas 700 ✓.
+
+Green road glow ellipse cy 658.
+
+Shadow big ellipse cy 657.
+
+Wing shadow? skip.
+
+Now front streaks y 540 crosses road top? 540 < 655 ✓ sky.
+
+Compose dust puff group before far leg (behind bike) ✓ at x 150-250 — behind rear wheel (wheel left edge 169) — puffs drift to 140 ✓ visible left of wheel ✓.
+
+Also tiny speed arc behind rear wheel? skip.
+
+I think the composition is solid. Write final code.
+
+Additionally, subtle: bird tail plumes green-tinted stroke edges: the tailline highlight ✓ included.
+
+Text elements: ensure `font-family` fallback. "RTX 4090": maybe two-tone: "RTX" white "4090" white — single text fine.
+
+Also add tiny "GEFORCE RTX" — user asked label “RTX 4090” — main text "RTX 4090" ✓ plus GEFORCE small ✓ fine.
+
+Let me write the document.
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700">
+
+Include width/height? Raw SVG fine either; include for safety? If included, scales fixed; without, fills container. I'll include only viewBox — renders responsive. Hmm some renderers need width... keep width/height omitted is standard modern. I'll include viewBox only.
+
+defs content:
+
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#1b2433"/>
+ <stop offset="0.55" stop-color="#2a3a4d"/>
+ <stop offset="1" stop-color="#47596b"/>
+</linearGradient>
+<linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#262c34"/>
+ <stop offset="1" stop-color="#14171c"/>
+</linearGradient>
+<linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#ffffff"/>
+ <stop offset="0.65" stop-color="#eef2f4"/>
+ <stop offset="1" stop-color="#cfd8dd"/>
+</linearGradient>
+<linearGradient id="wingG" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#f7fafb"/>
+ <stop offset="1" stop-color="#c8d3d8"/>
+</linearGradient>
+<linearGradient id="billG" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#ffb748"/>
+ <stop offset="1" stop-color="#e97410"/>
+</linearGradient>
+<linearGradient id="pouchG" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#f9a63a"/>
+ <stop offset="1" stop-color="#d96f0c"/>
+</linearGradient>
+<linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#30373f"/>
+ <stop offset="1" stop-color="#15181d"/>
+</linearGradient>
+<radialGradient id="gGlow" cx="0.5" cy="0.5" r="0.5">
+ <stop offset="0" stop-color="#8be600" stop-opacity="0.4"/>
+ <stop offset="0.5" stop-color="#76b900" stop-opacity="0.16"/>
+ <stop offset="1" stop-color="#76b900" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="spinB" cx="0.5" cy="0.5" r="0.5">
+ <stop offset="0" stop-color="#aeb9c4" stop-opacity="0.05"/>
+ <stop offset="0.6" stop-color="#aeb9c4" stop-opacity="0.12"/>
+ <stop offset="1" stop-color="#aeb9c4" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="sheen" cx="0.5" cy="0.5" r="0.5">
+ <stop offset="0" stop-color="#ffffff" stop-opacity="0.08"/>
+ <stop offset="0.7" stop-color="#aeb9c4" stop-opacity="0.10"/>
+ <stop offset="1" stop-color="#aeb9c4" stop-opacity="0"/>
+</radialGradient>
+<filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+ <feGaussianBlur stdDeviation="2.6" result="b"/>
+ <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+<path id="blade" d="M3 -12 C14 -26 30 -36 38 -26 C40 -18 26 -6 10 -3 Z" fill="#454e59" stroke="#616c78" stroke-width="1"/>
+
+Sky rect fill url(#sky) 1000x700.
+
+Stars group fill #dfe8f2: circles r ~1-1.5 opacities.
+
+Moon: circle 880 92 r 24 fill #e6edf3 opacity .85; halo circle r 40 fill #e6edf3 opacity .08.
+
+Road etc.
+
+Then scene.
+
+Cracks group with animateTransform translate.
+
+Streaks back group.
+
+Shadows.
+
+Dust.
+
+Far leg path:
+<path fill="none" stroke="#9c5210" stroke-width="12" stroke-linecap="round" d="M396 386 Q481 483.3 395 576">
+ <animate attributeName="d" dur="0.5s" repeatCount="indefinite" values="V_far"/>
+</path>
+
+Far crank:
+<g transform="translate(445 585)">
+ <g>
+  <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.5s" repeatCount="indefinite"/>
+  <line x1="0" y1="0" x2="-45" y2="0" stroke="#3a4148" stroke-width="9" stroke-linecap="round"/>
+  <g transform="translate(-45 0)">
+   <animateTransform attributeName="transform" type="rotate" additive="sum" from="0" to="-360" dur="0.5s" repeatCount="indefinite"/>
+   <rect x="-17" y="-5" width="34" height="10" rx="3" fill="#1d2126" stroke="#4a525c" stroke-width="1.5"/>
+   <path d="M-13 -6 C-4 -9 8 -9 18 -6 L29 -2 Q31 0 29 2 L18 5 C8 8 -5 8 -13 5 Z" fill="#b96a10" stroke="#7c420a" stroke-width="1.8"/>
+   <path d="M28 -2 L4 -1 M27 3 L5 2" stroke="#7c420a" stroke-width="1.2" opacity="0.8" fill="none"/>
+  </g>
+ </g>
+</g>
+
+Wheels: write helper manually twice.
+
+Rear:
+<g transform="translate(272 556)">
+ <circle r="95" fill="none" stroke="#17191d" stroke-width="15"/>
+ <circle r="82" fill="none" stroke="#aeb6bf" stroke-width="6"/>
+ <circle r="75.5" fill="none" stroke="#7d8790" stroke-width="1.5" opacity="0.8"/>
+ <circle r="78" fill="url(#spinB)"/>
+ <g>
+  <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.22s" repeatCount="indefinite"/>
+  <g stroke="#c9d0d7" stroke-width="2.2">
+   <line y1="-79" y2="79"/>
+   <line y1="-79" y2="79" transform="rotate(30)"/>
+   ... 60 90 120 150
+  </g>
+  <path d="M-66 0 A66 66 0 0 1 0 -66" fill="none" stroke="#dfe5ea" stroke-width="4" opacity="0.3"/>
+  <path d="M66 0 A66 66 0 0 1 0 66" fill="none" stroke="#dfe5ea" stroke-width="4" opacity="0.3"/>
+  <circle r="95" fill="none" stroke="#30363d" stroke-width="13" stroke-dasharray="3 17" opacity="0.6"/>
+  <circle cy="-40" r="4.5" fill="#e8452e" stroke="#7e1d12"/>  (rear only)
+  <circle cy="-62" r="3" fill="#d8dde2"/> valve both
+ </g>
+ <circle r="9" fill="#59636e" stroke="#262b31" stroke-width="2"/>
+ <circle r="2.6" fill="#8be600" opacity="0.9">
+   <animate attributeName="opacity" values="0.6;1;0.6" dur="1.1s" repeatCount="indefinite"/>
+ </circle>
+</g>
+
+Front similar at 690 556 without reflector.
+
+Frame group stroke #d23c30 width 9 linecap round fill none:
+<path d="M445 585 L403 428 L651 406"/> hmm that's two segments (seat tube + top tube) via path L ✓ one path: M445 585 L403 428 L651 406.
+<path d="M445 585 L662 438"/> down tube.
+<path d="M403 430 L272 556"/> seat stay.
+<path d="M445 585 L272 556"/> chain stay.
+Head tube: <path d="M649 400 L665 444" stroke-width="11" stroke="#b52e24"/>
+Fork: <path d="M665 444 Q680 505 690 556" stroke="#d23c30" stroke-width="9" fill="none"/>
+Wait fork curve should bow slightly forward: Q control (680,505): from (665,444) to (690,556) control between-ish ✓.
+Seat post: <path d="M403 428 L398 386" stroke="#7b848e" stroke-width="6"/>
+Saddle: <path d="M362 382 Q394 366 426 376 Q400 388 366 384 Z" fill="#2a2f35" stroke="#101318" stroke-width="1"/>
+Stem: <path d="M651 406 L674 398" stroke="#2f353b" stroke-width="7" linecap round/>
+Bar: <path d="M674 398 C700 394 712 405 708 421 C705 434 693 439 684 432" stroke="#2f353b" stroke-width="7" fill="none" stroke-linecap="round"/>
+Tape: <path d="M709 414 C707 428 696 436 686 431" stroke="#ef8b17" stroke-width="8" fill="none" stroke-linecap="round"/>
+Plug: <circle cx="684" cy="432" r="3" fill="#d8dde2"/>
+Lugs: circle (403,428) r5.5 fill #b52e24; circle (651,406) r5.5 fill #b52e24.
+
+Chain/cog/chainring:
+<circle cx="272" cy="556" r="10.5" fill="none" stroke="#454e57" stroke-width="4"/>
+<circle cx="445" cy="585" r="21" fill="none" stroke="#454e57" stroke-width="6"/>
+<circle cx="445" cy="585" r="24.5" fill="none" stroke="#454e57" stroke-width="2" stroke-dasharray="2.5 3.5"/>
+<line x1="445" y1="564" x2="272" y2="546" stroke="#2a2f34" stroke-width="3.5" stroke-dasharray="7 5">
+ <animate attributeName="stroke-dashoffset" from="0" to="12" dur="0.14s" repeatCount="indefinite"/>
+</line>
+<line x1="445" y1="606" x2="272" y2="566" ... from="12" to="0" .../>
+
+Near crank: like far but arm to (45,0), pedal translate(45 0), foot bright:
+foot fill #f08c1e stroke #a85a0c; toes #a85a0c.
+BB bolt: circle (445,585) r7 fill #59636e stroke #262b31 sw2.
+
+Near legs:
+<path fill="none" stroke="#c06410" stroke-width="15" stroke-linecap="round" d="M402 380 Q507.4 456.2 485 576"><animate .../></path>
+<path fill="none" stroke="#f7a033" stroke-width="10" stroke-linecap="round" d="same"><animate .../></path>
+
+Bird bob group:
+<g>
+ <animateTransform attributeName="transform" type="translate" values="0 0;0 -2.6;0 0" dur="0.5s" repeatCount="indefinite"/>
+
+ tail plumes:
+ <g>
+  <animateTransform attributeName="transform" type="rotate" values="0 390 398;3 390 398;0 390 398;-2 390 398;0 390 398" dur="0.7s" repeatCount="indefinite"/>
+  <path d="M392 390 C352 378 312 372 276 376 C314 384 352 392 390 400 Z" fill="#eef3f5" stroke="#b9c4ca" stroke-width="0.8"/>
+  <path d="M392 398 C350 392 312 390 282 396 C316 400 352 404 390 406 Z" fill="#f2f6f8" stroke="#b9c4ca" stroke-width="0.8"/>
+  <path d="M390 404 C356 402 326 404 300 412 C330 410 360 410 388 410 Z" fill="#e9eff2" stroke="#b9c4ca" stroke-width="0.8"/>
+ </g>
+
+ body:
+ <path d="M378 396 C418 360 498 350 578 358 C604 360 632 368 655 388 C662 400 660 418 642 430 C566 442 474 438 414 420 C392 412 380 404 378 396 Z" fill="url(#bodyG)" stroke="#9fb0ba" stroke-opacity="0.45" stroke-width="1"/>
+
+ wing:
+ <path d="M592 364 C545 354 480 358 440 378 C420 388 402 400 388 412 C440 408 500 410 552 410 C578 404 594 386 592 364 Z" fill="url(#wingG)" stroke="#a9b6bd" stroke-opacity="0.6" stroke-width="1"/>
+ <g fill="none" stroke="#c3ccd1" stroke-width="2" opacity="0.85">
+  <path d="M560 370 C512 366 472 374 450 386"/>
+  <path d="M566 382 C520 378 488 386 464 396"/>
+  <path d="M570 394 C532 390 502 396 480 404"/>
+ </g>
+ primaries:
+ <g>
+  <animateTransform attributeName="transform" type="rotate" values="0 480 400;3 480 400;0 480 400;-3 480 400;0 480 400" dur="0.55s" repeatCount="indefinite"/>
+  <path d="M452 384 C420 396 392 410 368 428 C400 416 430 404 456 394 Z" fill="#e8eef1" stroke="#a9b6bd" stroke-width="1"/>
+  <path d="M470 392 C442 406 418 420 400 436 C430 424 452 410 476 400 Z" fill="#e8eef1" stroke="#a9b6bd" stroke-width="1"/>
+  <path d="M486 400 C462 414 442 428 428 442 C452 430 470 416 492 406 Z" fill="#e8eef1" stroke="#a9b6bd" stroke-width="1"/>
+ </g>
+
+ rim highlights:
+ <g fill="none" stroke="#8be600" stroke-linecap="round" filter="url(#glow)">
+  <path d="M402 368 C450 353 528 347 590 358" stroke-width="9" opacity="0.22"/>
+  <path d="M402 368 C450 353 528 347 590 358" stroke-width="3" opacity="0.9"/>
+  <path d="M588 364 C546 354 492 356 450 376" stroke-width="2.5" opacity="0.8"/>
+  <path d="M388 391 C352 380 316 375 284 379" stroke-width="2.5" opacity="0.8"/>
+  <path d="M602 352 C632 340 662 336 686 338" stroke-width="2.5" opacity="0.8"/>
+ </g>
+
+ neck+head:
+ <path d="M590 374 C616 346 656 332 688 335 C704 337 715 344 719 353 L719 363 C700 356 672 356 649 366 C632 373 620 383 614 393 C602 388 593 381 590 374 Z" fill="#fbfdfe" stroke="#9fb0ba" stroke-opacity="0.4" stroke-width="1"/>
+ <circle cx="700" cy="348" r="21" fill="#fbfdfe" stroke="#9fb0ba" stroke-opacity="0.4" stroke-width="1"/>
+
+ crest:
+ <g fill="none" stroke="#eef3f5" stroke-width="4.5" stroke-linecap="round">
+  <path d="M686 332 C672 324 658 322 648 327"/>
+  <path d="M690 337 C676 331 664 331 655 335"/>
+ </g>
+
+ eye:
+ <circle cx="709" cy="341" r="6" fill="#ffd9a0" opacity="0.9"/>
+ <circle cx="709" cy="341" r="3.1" fill="#1a1d22"/>
+ <circle cx="710.4" cy="339.6" r="1.1" fill="#ffffff"/>
+ <path d="M702 334.5 L717 338" stroke="#55606a" stroke-width="2.2" stroke-linecap="round"/>
+
+ bill:
+ <path d="M711 341 L850 344 Q862 346 855 353 L848 356 Q782 360 712 357 Z" fill="url(#billG)" stroke="#c96a10" stroke-width="1"/>
+ <path d="M722 344.5 L737 345.5" stroke="#c96a10" stroke-width="1.4" opacity="0.85"/>
+
+ pouch:
+ <g>
+  <animateTransform attributeName="transform" type="rotate" values="0 713 357;1.3 713 357;0 713 357;-1 713 357;0 713 357" dur="0.8s" repeatCount="indefinite"/>
+  <path d="M713 357 C712 372 720 386 736 394 C762 404 800 396 828 378 C840 370 847 363 849 357 C805 362 760 362 713 357 Z" fill="url(#pouchG)" stroke="#c96a10" stroke-width="1.2"/>
+  <path d="M726 368 C736 380 752 386 770 386" fill="none" stroke="#ffce8a" stroke-width="2" opacity="0.7"/>
+ </g>
+
+ crown highlight:
+ <path d="M684 332 C692 327 703 327 711 332" fill="none" stroke="#8be600" stroke-width="2.5" opacity="0.85" stroke-linecap="round" filter="url(#glow)"/>
+
+ card shadow on back:
+ <ellipse cx="505" cy="352" rx="150" ry="13" fill="#070a0d" opacity="0.38"/>
+
+ straps:
+ <g fill="none" stroke-linecap="butt">
+  <path d="M428 330 C422 360 416 400 415 446" stroke="#f27315" stroke-width="13"/>
+  <path d="M424 336 C419 365 414 402 413 440" stroke="#ffa14e" stroke-width="2.5" opacity="0.8"/>
+  <path d="M570 330 C576 360 580 405 581 450" stroke="#f27315" stroke-width="13"/>
+  <path d="M574 336 C579 366 583 406 584 444" stroke="#ffa14e" stroke-width="2.5" opacity="0.8"/>
+ </g>
+ <rect x="404" y="434" width="22" height="13" rx="2.5" fill="#8f99a3" stroke="#59636e" stroke-width="1.5"/>
+ <rect x="570" y="438" width="22" height="13" rx="2.5" fill="#8f99a3" stroke="#59636e" stroke-width="1.5"/>
+
+ specks:
+ <circle cx="350" cy="252" r="2.5" fill="#aef05a">
+  <animate attributeName="cx" values="350;245" dur="0.85s" repeatCount="indefinite"/>
+  <animate attributeName="cy" values="252;243" dur="0.85s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.9;0" dur="0.85s" repeatCount="indefinite"/>
+ </circle>
+ <circle cx="655" cy="266" r="2.2" fill="#aef05a">
+  <animate attributeName="cx" values="655;552" dur="0.85s" begin="0.28s" repeatCount="indefinite"/>
+  ...
+ </circle>
+ <circle cx="500" cy="192" r="2" fill="#aef05a">
+  ... begin .56s, cy 192→186, cx 500→405
+ </circle>
+
+Hmm: with begin=".28s" and repeatCount indefinite — first .28s the circle static visible at full opacity — initial render pop. Fix: set circle opacity="0" attribute; animation overrides when active; before begin, opacity 0 ✓. But animate opacity values .9→0: during active ✓. After each repeat continues ✓. But with repeatCount indefinite & begin offset, before begin it's not active → opacity attribute 0 ✓ good. Similarly dust puffs: set opacity="0" base. But cx animate before begin: base cx fine.
+
+Also note: animate on opacity from .9 to 0 with linear default: at cycle end jumps to .9 — pop! Fade-out only pops at loop restart — small dot, acceptable (dust does same). OK.
+
+ glow ellipse:
+ <ellipse cx="500" cy="248" rx="235" ry="132" fill="url(#gGlow)">
+  <animate attributeName="opacity" values="0.75;1;0.75" dur="1.4s" repeatCount="indefinite"/>
+ </ellipse>
+
+ card:
+ <g transform="translate(500 255) rotate(-3)">
+  <animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 1.3;0 0" dur="0.18s" repeatCount="indefinite"/>
+  <rect x="-165" y="-82" width="330" height="164" rx="14" fill="url(#cardG)" stroke="#464e58" stroke-width="2"/>
+  <path d="M-152 -75 L152 -75" stroke="#8be600" stroke-width="2.5" opacity="0.9" filter="url(#glow)"/>
+  <path d="M-152 79 L152 79" stroke="#76b900" stroke-width="1.5" opacity="0.35"/>
+  <circle cx="-156" cy="-73" r="2.8" fill="#59636e"/>
+  <circle cx="156" cy="-73" r="2.8" fill="#59636e"/>
+  <circle cx="-156" cy="73" r="2.8" fill="#59636e"/>
+  <circle cx="156" cy="73" r="2.8" fill="#59636e"/>
+  fans...
+  <text x="0" y="-56" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" letter-spacing="8" fill="#8be600">GEFORCE</text>
+  <text x="0" y="72" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="bold" letter-spacing="3" fill="#f2f5f7">RTX 4090</text>
+ </g>
+</g> (end bob)
+
+Thigh patch:
+<ellipse cx="420" cy="404" rx="37" ry="23" transform="rotate(48 420 404)" fill="url(#bodyG)" stroke="#c3ccd2" stroke-opacity="0.5" stroke-width="1"/>
+<path d="M395 396 C404 387 418 384 431 389" fill="none" stroke="#8be600" stroke-width="2.5" opacity="0.8" stroke-linecap="round" filter="url(#glow)"/>
+
+Front streaks group.
+
+Fans detail (per fan, e.g. left):
+<g transform="translate(-102 -2)">
+ <circle r="47" fill="#101318" stroke="#4a525c" stroke-width="2.5"/>
+ <circle r="40" fill="#0b0e11"/>
+ <g>
+  <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.18s" begin="-0.02s" repeatCount="indefinite"/>
+  <use href="#blade"/>
+  <use href="#blade" transform="rotate(72)"/>
+  <use href="#blade" transform="rotate(144)"/>
+  <use href="#blade" transform="rotate(216)"/>
+  <use href="#blade" transform="rotate(288)"/>
+ </g>
+ <circle r="43" fill="url(#sheen)"/>
+ <circle r="12" fill="#1b2026" stroke="#59636e" stroke-width="1.5"/>
+ <circle r="3.5" fill="#8be600" filter="url(#glow)">
+  <animate attributeName="opacity" values="0.65;1;0.65" dur="1.1s" repeatCount="indefinite"/>
+ </circle>
+</g>
+Center fan begin -0.07s; right begin -0.12s.
+
+Hmm — blade fill defined on #blade def ✓ uses inherit? Use element: properties on referenced element apply ✓.
+
+Dust puffs:
+<g fill="#93a1ad">
+ <circle cx="235" cy="638" r="4" opacity="0">
+  <animate attributeName="cx" values="235;140" dur="0.55s" repeatCount="indefinite"/>
+  <animate attributeName="cy" values="638;610" dur="0.55s" repeatCount="indefinite"/>
+  <animate attributeName="r" values="3;12" dur="0.55s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.4;0" dur="0.55s" repeatCount="indefinite"/>
+ </circle>
+ <circle ... begin="0.18s" .../>
+ <circle ... begin="0.36s" .../>
+</g>
+With begin offsets and base opacity 0 ✓.
+
+Hmm — with repeatCount="indefinite" and begin="0.18s": after first cycle repeats continuously ✓.
+
+Cracks group:
+<g stroke="#3a424d" stroke-width="3.5" stroke-linecap="round" opacity="0.9">
+ <animateTransform attributeName="transform" type="translate" from="0 0" to="-550 0" dur="0.4s" repeatCount="indefinite"/>
+ <line x1="60" y1="668" x2="150" y2="664"/>
+ <line x1="310" y1="684" x2="402" y2="688"/>
+ <line x1="610" y1="668" x2="700" y2="664"/>
+ <line x1="860" y1="684" x2="952" y2="688"/>
+ <line x1="1160" y1="668" x2="1250" y2="664"/>
+ <line x1="1410" y1="684" x2="1502" y2="688"/>
+</g>
+
+Wait translate to −550: cracks at 610→60 ✓ matches L1 position ✓; 860→310 ✓; 1160→610→ but at loop end (−550) positions: 60,310,610? L3 1160−550=610 then loop resets to 0 where L3 at 610 ✓ continuous ✓. Seamless ✓.
+
+Streak groups with from "0 0" to "-600 0".
+
+Center dash line: x1="-40" x2="1040": at offset cycles pattern shifts left ✓ seamless because pattern periodic & line long ✓. Edge x -60 to 1060 to cover shift? Dash shift doesn't move endpoints ✓ fine.
+
+Check dash line dasharray "70 55": visible dashes ✓.
+
+Faint: dasharray "26 34" period 60 ✓ to="60".
+
+Front streaks to="-600 0" dur 0.26s.
+
+Rear streaks dur 0.3s.
+
+Green road glow: ellipse cx 500 cy 658 rx 210 ry 7 fill #76b900 opacity 0.1.
+
+Shadow: ellipse cx 480 cy 656 rx 265 ry 10 fill #000 opacity 0.5; wheel patches: ellipse (272,657,60,6,.45), (690,657,60,6,.45) fill #000.
+
+Order: road stuff → green glow → shadows → dust → far leg...
+
+Wait shadow after road markings ✓ (shadow over markings? shadow should darken markings — yes draw shadows after dashes/cracks) — but cracks animate under shadow ✓ fine. Cracks before shadow ✓.
+
+Stars before road obviously.
+
+Also horizon subtle: line y=655 already road edge; add glow line: rect y 650-655 fill #55677a? The sky gradient ends #47596b at y=700?? Sky rect covers full 0-700, road drawn over 655-700 — horizon at 655 ✓ sky bottom color at 655 ≈ ~#46586a ✓.
+
+Moon halo: circle r 42 fill #dfe9f2 opacity 0.07.
+
+Now, check top tube sliver: chest covers most — fine.
+
+Double-check near crank arm visibility: near arm (445,585)→(490,585) rotating; drawn after chain ✓ before bird ✓ visible when below body (body bottom ~442 — arm always y≥540 ✓ visible) ✓.
+
+Near pedal/foot vs far leg overlap? far leg drawn way earlier ✓.
+
+Check foot at top position (445,531): overlaps chain top line (y≈564-546 at x 445: 564)? foot at 522-540 — no ✓. Overlaps down tube? down tube at x 445 y 585 — no ✓. At front position (490,585): overlaps chainring (445,585 r21 → edge 466-524? chainring spans x 424-466): foot at 473-507 — no overlap ✓. Bottom (445,630): below everything ✓ above ground 655 ✓.
+
+Rear stay vs rear wheel spokes: stay drawn after wheel ✓ over ✓ correct.
+
+Chain stay from (445,585) to (272,556) passes through rear wheel ✓ drawn over spokes ✓ (near-side stay ✓ correct).
+
+Wheel hub green dot after rotating group ✓ static center ✓.
+
+Valve circle cy -62 r3 within rim 75.5 ✓ rotates ✓.
+
+One more possible glitch: `animate` on `d` — must have same command count: all "M x y Q x y x y" ✓ 9 values ✓.
+
+Bird bob group translate values "0 0;0 -2.6;0 0" — smooth-ish (linear triangle wave) — add keySplines? calcMode spline for smoothness: calcMode="spline" keyTimes="0;0.5;1" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" ✓ nice touch. Similarly flutter rotations: keep linear (fast flutter ok) — add spline to pouch & flutters? Keep linear for simplicity except bob spline.
+
+Wheel/crank rotation linear ✓.
+
+Everything with repeatCount indefinite & periods that divide evenly — perpetual seamless ✓.
+
+Fonts: text may shift baseline across renderers slightly — fine.
+
+Let me also reconsider wing feather line positions inside wing v2: wing spans (388-594, 354-412): lines: M560 368 C512 364 472 372 450 384; M566 380 C520 376 488 384 464 394; M570 392 C532 388 502 394 480 402 ✓.
+
+Tail plume coords vs body tail (378,396): plumes anchored x 388-392 — under body edge ✓ plumes drawn before body → body covers roots ✓.
+
+Primaries drawn after wing ✓.
+
+Now, one aesthetic worry: the huge card (330px) vs bird body (~290 long) — "absurdly large" ✓ good. Card slightly overlaps bird head? Card right edge x≈665+? At rotate −3°, right edge midpoint (165,0)→(164.8,−8.6)+(500,255)=(664.8,246.4): head at (700,348) — card bottom-right corner (165,82)→ x' =165(.9986)−82(−.0523)=164.8+4.3=169.1, y'=165(−.0523)+82(.9986)=−8.6+81.9=73.3 → (669,328). Head top (700,327): card corner (669,328) — near but no overlap ✓. Neck rises to (688,335): card corner at (669,328) — close, tiny gap ✓ fine visually (card just behind head ✓ like a backpack tower).
+
+Green glow ellipse rx 235 covers head area → head gets green wash ✓ "green light catches feathers" ✓ plus rim strokes.
+
+Bill gets green? Add tiny green line on upper bill base top: M 716 340 L 736 341.5 stroke #8be600 w 2 op .7 glow ✓ nice.
+
+Also wing highlight ✓, back ✓, tail ✓, neck ✓, crown ✓, thigh ✓ — plenty.
+
+Final: front wheel fender skip.
+
+Potential issue: filter on elements inside animated (rotating) groups (fan hub dot has filter glow inside rotating? No—hub dot is outside rotor, static ✓). Reflector inside rotating group no filter ✓.
+
+Performance: 3 fan rotors × 5 blades rotating + 2 wheel spoke groups + 2 crank groups + many small animates — fine.
+
+Now let me also double check `additive="sum"` + `from/to` on pedal groups works in Chrome: additive sum with from/to animateTransform — supported ✓.
+
+Bird group has animateTransform translate non-additive with no base ✓.
+
+Card group: base transform + child animateTransform additive sum ✓.
+
+Bob values format for translate: "0 0;0 -2.6;0 0" ✓.
+
+Rotate values with center: "0 390 398;3 390 398;..." ✓ type=rotate accepts 3-component ✓.
+
+Pouch rotate values ✓.
+
+OK also add `pointer-events`? no.
+
+Write final answer now. Also add desc.
+
+Let me make sure no stray `&` or invalid chars. Text "RTX 4090" fine.
+
+Also, viewport: add style background? Sky rect covers all ✓.
+
+Let me finalize crack opacity .8.
+
+Compose!
+
+Also double check far leg initial render before animation kicks (t=0 active immediately, begin default 0 ✓).
+
+Begin negative for fans: begin="-0.02s" etc — valid ✓.
+
+Dashes dur .22 for centerline: offset 0→125 (one period) seamless ✓.
+
+I'll write it out now carefully, keeping attribute syntax valid.
+
+Additional check — the `values` for `d` morph: separators ";" with newlines allowed inside attribute ✓.
+
+Rear wheel group content — don't forget spinB disc radius 78: `<circle r="78" fill="url(#spinB)"/>` (fill uses gradient ✓ radial in objectBoundingBox ✓).
+
+Tire width 15 at r95: outer 102.5 inner 87.5; rim at 82 ✓ gap 87.5-82=5.5 dark rim tape zone ok.
+
+Spokes to r79 ✓ under rim edge 85 ✓.
+
+Write the code.
+
+Wait, one more: the near leg overlay/underlay both need identical animate values — two <animate> elements — ok.
+
+Also the near leg underlay width 15 vs foot width... fine.
+
+Also: near foot toes: `M28 -2 L4 -1 M27 3 L5 2` — within foot ✓.
+
+Far foot drawn earlier — far leg after far crank covers leg tip junction? Far leg drawn BEFORE far crank (order B far leg, C far crank) — far foot (in C) over leg tip ✓ good.
+
+Far leg hip at (396,386) — before bird body → hidden ✓.
+
+Everything set. Also include small comment header sections.
+
+Let me write final SVG text.
+
+One more nuance: `<animateTransform attributeName="transform" type="rotate" from="0" to="360">` — rotation about origin of the element's coordinate system ✓ (inside translated parent) ✓.
+
+For spokes group: parent g translate(272 556) → child g rotating about (0,0) local = wheel center ✓.
+
+Front streaks after thigh patch ✓.
+
+Also I realize the top tube path M445 585 L403 428 L651 406 — seat tube + top tube joint at (403,428) ✓ lug circle there ✓.
+
+Down tube to (662,438) meets head tube bottom (665,444) ✓.
+
+Also add small fork crown: circle (665,444) r 6 fill #b52e24.
+
+Chain top passes over chainstay/seat tube ✓ drawn after frame ✓.
+
+Also chainring dashed teeth circle r24.5 — near leg covers part ✓ fine.
+
+Final code writing. I'll aim for clean formatting with 2-space indent, comments minimal.
+
+Star positions: (60,64,1.4,.55) (150,128,1,.4) (255,44,1.2,.5) (420,86,1,.35) (742,52,1.3,.45) (936,64,1.1,.4) (64,300,1,.3)? (64,300) left edge sky ✓. (960,210,1,.3).
+
+Moon (878,94) r24.
+
+Check card top-left corner: local (−165,−82) rotated −3: x'=−165(.9986)−(−82)(−.0523)=−164.8−4.29=−169.1; y'=−165(−.0523)+(−82)(.9986)=8.63−81.9=−73.3 → global (331,182) ✓ in frame.
+
+Top edge min y: corner (165,−82): x'=164.8−4.29=160.5? compute: x'=165(.9986)−(−82)(−.0523)=164.8−4.29=160.5; y'=165(−.0523)+(−82)(.9986)=−8.63−81.9=−90.5 → (660.5,164.5) ✓ top y=164 ✓ within.
+
+Fans top: fan center y −2 −47=−49 local → global ≈ 255−49·cos3±... ≈ 205 ✓ below top edge 170-ish ✓ inside card ✓ (fan r47 within card half-height 82 ✓).
+
+Text GEFORCE y −56: global ≈ 255−56=199 area ✓ inside card ✓ (card top edge at that x ≈ 255−82·cos3 ≈ 173 ✓).
+
+Good. Write it.
+
+Actually also, hum — "throat pouch visible" ✓ pouch drawn.
+
+"webbed feet drive opposite pedals" ✓ feet on pedals opposite phases ✓.
+
+"spokes spin" ✓. "road markings fly past" ✓ dashes animate ✓.
+
+"feathers swept back in the wind" ✓ tail plumes + primaries swept back ✓.
+
+"tucked low over the handlebars" ✓ chest over head tube, head low & forward ✓.
+
+"long orange bill points straight ahead" ✓.
+
+"white pelican in profile" ✓.
+
+"three spinning fans and RTX 4090 label toward us" ✓.
+
+"Green light catches its feathers" ✓.
+
+"both wheels in frame" ✓ (x 169.5–792.5 within 0-1000 ✓).
+
+Background simple ✓ dusk gradient + road + moon/stars.
+
+Now output. Careful: no markdown fences. Start `<svg` end `</svg>`.
+
+Let me write out with all values.
+
+Also — wheel rotation direction check for rear: spokes rotate 0→360 clockwise ✓ forward motion ✓.
+
+Dust drifts left ✓. Specks drift left ✓. Streaks left ✓. Dashes left ✓ (increasing dashoffset → toward start (x1=−40 side)= left ✓).
+
+Chain bottom: from="12" to="0": offset decreasing → pattern moves toward path end (272 side = rear) ✓ bottom run moves rearward ✓ correct!
+
+Chain top from 0 to 12 → toward start (445 = front) ✓ correct!
+
+Great.
+
+Write final.

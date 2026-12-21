@@ -1,0 +1,15 @@
+{
+ "wall_s": 137.0,
+ "requests": 6,
+ "prompt_tokens": 34419,
+ "cached_tokens": 22528,
+ "output_tokens": 412,
+ "server_s": 4.0,
+ "prefill_s": 2.4,
+ "decode_s": 1.6,
+ "decode_tok_s": 255.6,
+ "tool_events": 5,
+ "visible_tests": "5 passed in 0.00s",
+ "hidden_tests": "5 passed in 0.01s",
+ "tests_untouched": "yes"
+}

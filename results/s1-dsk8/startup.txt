@@ -1,0 +1,64 @@
+IMAGE_TAG=61ef814d790a-63729b299c5e-g9e517ee-p1210
+RECIPE_COMMIT=61ef814d790a22f942bd030e36f8c38e72fa90b0
+TF_REF=81de26f649677aa72ae0034d4af6e010cd947038
+PATCHES_HASH=63729b299c5e
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+[entrypoint] 2026-12-21T12:24:07Z settings: DRAFTER=none PARALLEL=4 CONTEXT=524288 KV=fp8 KV_PAGES=on DENSE=q8 HEAD=q8 THINKING=0 REASONING_EFFORT=high VISION=1 PORT=8000
+[entrypoint] 2026-12-21T12:24:07Z WARNING: cannot raise the memlock limit (now 8192); pinned host memory may be smaller
+[entrypoint] P2P GPUs 0-1: read OK write OK (SYS)
+[entrypoint] 2026-12-21T12:24:08Z attempt 1: /usr/local/bin/tensorfold-native serve /workspace/.state/model-view --name GLM-5.3-Flash --host 0.0.0.0 --port 8000 --context 524288 --parallel 4 --max-tokens 32768 --kv-cache fp8 --no-update-check --no-thinking --reasoning-effort high --vision --vision-max-images 100 --chat-template /workspace/.state/chat_template.jinja --no-drafts
+info: rank 0: liveness lines from 1 ranks on port 29584
+info: p2p: rank 0 of 2: NCCL's init log is at /tmp/tf-p2p-xwVrhd/nccl.log until startup diagnostics finish; if this rank stops before then, that file holds NCCL's last lines
+info: p2p: rank 0 of 2: GPU 0 NVIDIA RTX PRO 6000 Blackwell Server Edition (00000000:03:00.0); driver 595.112.07, CUDA driver API 13.3, NCCL 2.30.7
+info: p2p: GPU 1 NVIDIA RTX PRO 6000 Blackwell Server Edition (00000000:F4:00.0): P2P read OK, write OK, path SYS; CUDA peer access yes, native atomics no, performance rank 0
+info: p2p: peer access: TensorFold enables none itself (no cuCtxEnablePeerAccess); NCCL sets up its own peers
+info: p2p: set: NCCL_P2P_LEVEL=SYS, CUDA_VISIBLE_DEVICES=0,1
+info: p2p: NCCL transport (this rank's connections): rank 1 P2P write (2 connections)
+warning: libtfvideo.so is required for video inputs (--vision); build the optional zig build video -Dffmpeg=PREFIX runtime against FFmpeg 9.0.2 and place it in lib beside the server; see packaging/RUNTIME.md
+warning: GLM-5.3-Flash on CUDA: no video library loads, so no request fills the 128 MiB each stream's plan sets aside for --vision-video-tokens 16384's rows; --vision-video-tokens 64 on every rank sets aside 512 KiB
+warning: RoCE all-gather: VerbsUnavailable (); NCCL carries every gather
+info: p2p gather: the engine stream's all-gathers up to 512 KiB a rank by peer stores (TF_GLM_P2P_GATHER=0: NCCL)
+[tensorfold] serving GLM-5.3-Flash at http://0.0.0.0:8000/v1 (sampling: temperature 1.0, top_p 0.95; drafts: off; context: 524288; loaded in 312.0s)
+[entrypoint] 2026-12-21T12:29:24Z GLM-5.3-Flash is LIVE on port 8000 (context 524288, none drafts)
+[entrypoint] 2026-12-21T12:29:24Z KV pool: 2050 pages = 1049600 tokens shared by 4 streams
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050
+info: rank 0: liveness lines from 1 ranks on port 29584
+info: p2p: rank 0 of 2: NCCL's init log is at /tmp/tf-p2p-xwVrhd/nccl.log until startup diagnostics finish; if this rank stops before then, that file holds NCCL's last lines
+info: p2p: rank 0 of 2: GPU 0 NVIDIA RTX PRO 6000 Blackwell Server Edition (00000000:03:00.0); driver 595.112.07, CUDA driver API 13.3, NCCL 2.30.7
+info: p2p: GPU 1 NVIDIA RTX PRO 6000 Blackwell Server Edition (00000000:F4:00.0): P2P read OK, write OK, path SYS; CUDA peer access yes, native atomics no, performance rank 0
+info: p2p: peer access: TensorFold enables none itself (no cuCtxEnablePeerAccess); NCCL sets up its own peers
+info: p2p: set: NCCL_P2P_LEVEL=SYS, CUDA_VISIBLE_DEVICES=0,1
+info: p2p: NCCL transport (this rank's connections): rank 1 P2P write (2 connections)
+warning: libtfvideo.so is required for video inputs (--vision); build the optional zig build video -Dffmpeg=PREFIX runtime against FFmpeg 9.0.2 and place it in lib beside the server; see packaging/RUNTIME.md
+warning: GLM-5.3-Flash on CUDA: no video library loads, so no request fills the 128 MiB each stream's plan sets aside for --vision-video-tokens 16384's rows; --vision-video-tokens 64 on every rank sets aside 512 KiB
+warning: RoCE all-gather: VerbsUnavailable (); NCCL carries every gather
+info: p2p gather: the engine stream's all-gathers up to 512 KiB a rank by peer stores (TF_GLM_P2P_GATHER=0: NCCL)
+[tensorfold] serving GLM-5.3-Flash at http://0.0.0.0:8000/v1 (sampling: temperature 1.0, top_p 0.95; drafts: off; context: 524288; loaded in 312.0s)
+info: kv pool idle: promised 0, free 2050 + store 0 == total 2050

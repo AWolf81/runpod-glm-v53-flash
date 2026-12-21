@@ -267,6 +267,9 @@ TF_GLM_DENSE_BITS="$(bits "${DENSE}")"; TF_GLM_HEAD_BITS="$(bits "${HEAD}")"
 export TF_GLM_DENSE_BITS TF_GLM_HEAD_BITS
 export TF_GLM_CLEAR_THINKING="${CLEAR_THINKING}" TF_KV_PAGES="${KV_PAGES}" TF_GLM_CE_EXCHANGE="${CE_EXCHANGE}"
 export TF_GLM_ABSORB_MMA="${ABSORB_MMA:-0}" TF_GLM_W8A8="${W8A8:-0}"
+# patch 0099: the routed experts' down in 2 K slices (8.77 -> 8.51 ms a step on RunPod's cards, bits unchanged,
+# 2026-12-21); 1 keeps the GB10-tuned fused down
+export TF_EXL3_DOWN_SK="${TF_EXL3_DOWN_SK:-2}"
 export TENSORFOLD_PREFILL_SHARE="${PREFILL_SHARE}"
 [[ -z "${PREFILL_BUDGET}" ]] || export TENSORFOLD_PREFILL_BUDGET="${PREFILL_BUDGET}"
 [[ "${EXTRA_EOS}" == none ]] || export TF_EXTRA_EOS="${EXTRA_EOS}"

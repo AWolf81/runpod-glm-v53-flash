@@ -83,7 +83,7 @@ grid, the epilogues (about 10 µs a layer in 5 small kernels); (2) dense: the 16
 token (0.25 ms) folded into their consumers; (3) hyper-connections (0.99 ms in 182 kernels), exchanges; (4) KDA/MLA.
 Note: `DENSE=q6` is 0.13 ms faster but costs 0.59 % NLL (2026-12-20), so not a free win.
 
-## Phase 1 run (prepared 2026-12-21)
+## Phase 1 run (2026-12-21: `TF_EXL3_DOWN_SK=2` 8.77 -> 8.51 ms, now the default; results in the README)
 
 Needs the image with patch 0099 (built by CI on push). One pod, about 1.5 h (~$8):
 

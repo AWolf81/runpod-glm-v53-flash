@@ -85,6 +85,7 @@ docker buildx bake --load runpod
 | `VISION` | `1` | images through rank 0's vision tower (no video) |
 | `HEAD` | `q8` | LM head bits (`bf16`, `q8`). q8: 0.2 ms a step less, NLL unchanged (Mia's RTX recipe: `bf16`) |
 | `NSYS` | `0` | `1`: profiling only. Installs Nsight Systems and starts each rank under `nsys launch` (sessions `tf-r0`, `tf-r1`); `scripts/exp_sweep.sh` records a window with `nsys start`/`stop` |
+| `TF_EXL3_DOWN_SK` | `2` | The routed experts' down projection in 2 K slices (patch 0099; 0.26 ms a step faster on RunPod's cards, bits unchanged). `1`: the fused down tuned for GB10 |
 | `GLM_MODEL` | empty | `v2-4bpw` serves Mia's `mul1` 4-bit checkpoint (pins.env) from its own folder instead; not tested yet |
 | `KV`, `KV_PAGES`, `DENSE`, `MEMORY_RESERVE_GIB`, `MAX_TOKENS`, `PROMPT_CACHE_GIB`, `SERVE_EXTRA_ARGS` | Mia's defaults | same meaning as in her `scripts/config.sh` |
 Any other `TF_*`, `TENSORFOLD_*` or `NCCL_*` variable reaches the ranks unchanged.
@@ -487,6 +488,30 @@ applies the last matching rule, so pytest was denied as well; the agent handed t
 on `grep` until stopped. Fixed in the script (deny first, then the allows; no subagents; no Claude Code files or
 external skills). OpenCode also needs about 5 GB of RAM: `POD_LOCAL=1` runs it on the pod.
 
+### Phase 1: the routed experts' K slices (2026-12-21)
+
+Patch [0099](patches/engine-extra/README.md), image `g9e517ee`, one pod, `PREFIX=s1` passes of
+[scripts/exp_sweep.sh](scripts/exp_sweep.sh), raw: `results/s1-*`. Plain step (`DRAFTER=none`, `HEAD=q8`, P2P on):
+
+| Pass | Plain step | 56 standard prompts | NLL against base |
+|---|---:|---:|---|
+| base (defaults: gate/up 4 slices, down 1, fused) | 8.77 ms | 8.64 ms | reference |
+| **`TF_EXL3_DOWN_SK=2`** | **8.51 ms** | **8.35 ms** | identical (0.000, 100 % same top choice) |
+| `TF_EXL3_DOWN_SK=4` | 8.60 | 8.45 | identical |
+| `TF_EXL3_DOWN_SK=8` | 8.81 | 8.70 | identical |
+| `TF_EXL3_GATEUP_SK=8` | 8.97 | 8.81 | identical |
+| `TF_EXL3_DOWN_SK=4` + `TF_EXL3_GATEUP_SK=8` | 8.80 | 8.66 | identical |
+
+- Two down slices save 0.26 ms a token (3 %), bits unchanged. More slices cost more in the slice sum than they
+  gain; gate/up is best at its default 4.
+- OpenCode on the same pod (fixed config, `POD_LOCAL=1`, MTP, `results/s1-oc/`): **3/3 solved**, visible tests 5/5,
+  hidden tests 5/5, tests untouched, each run ending by itself. Each run: read both files, one edit, `python -m
+  pytest` (not on the pod), `python3 -m pytest` (5 passed), a summary; 6 requests, ~34K prompt tokens (22-27K from
+  the prompt cache), ~420 output tokens at 250-259 tok/s, 3.5-4.0 s of server time. Runs 2 and 3 took 8.4 and 8.7 s
+  end to end; run 1 took 137 s, most of it OpenCode's first start on a fresh pod.
+- `TF_EXL3_DOWN_SK=2` is now the entrypoint default. Next: the down's tile and grid and the expert epilogues
+  ([docs/step-plan.md](docs/step-plan.md)).
+
 ### Pelicans
 
 Axel's prompt ([prompts/pelican.txt](prompts/pelican.txt)), thinking off. MTP run 3 kept writing to
@@ -499,6 +524,28 @@ the 32K token limit and its SVG does not render.
 | <img src="results/dflash2-ctx512k/pelican-1.svg" width="260"> | <img src="results/dflash2-ctx512k/pelican-2.svg" width="260"> | |
 | **`none` 1** | **`none` 2** | |
 | <img src="results/none-ctx512k/pelican-1.svg" width="260"> | <img src="results/none-ctx512k/pelican-2.svg" width="260"> | |
+
+**Highest effort** (2026-12-21, `results/s1-pelican-xhigh/`): thinking on at `xhigh` (the checkpoint's "Reasoning
+Effort: Max"), MTP, replies up to 131,072 tokens, two runs; beside DeepSeek-V4.1-Flash-1214 with DSpark at effort
+100 on the same 2× RTX PRO 6000 ([runpod-deepseek-v41-flash](https://github.com/AWolf81/runpod-deepseek-v41-flash),
+llama.cpp, UD-Q2_K_XL):
+
+| | GLM-5.3-Flash run 1 | GLM-5.3-Flash run 2 | DeepSeek-V4.1-Flash + DSpark |
+|---|---:|---:|---:|
+| Output tokens (of them thinking) | 73,432 (62,596) | 63,501 (54,436) | 68,205 |
+| Time | 360 s (6.0 min) | 316 s (5.3 min) | 1,232 s (20.5 min) |
+| Decode | 204.0 tok/s | 201.2 tok/s | 55.4 tok/s |
+| Drafts accepted | 58 % | 58 % | 42 % |
+| Cost at $5.38/hr | $0.54 | $0.47 | $1.86 |
+| SVG complete | yes | yes | yes |
+
+| GLM-5.3-Flash `xhigh` run 1 | GLM-5.3-Flash `xhigh` run 2 | DeepSeek-V4.1-Flash + DSpark, effort 100 |
+|---|---|---|
+| <img src="docs/pelican-glm53-xhigh-1.svg" width="260"> | <img src="docs/pelican-glm53-xhigh-2.svg" width="260"> | <img src="docs/pelican-deepseek-v41-flash-1214-effort100.svg" width="260"> |
+
+At the same amount of thinking, GLM-5.3-Flash draws its pelican about 3.6 times as fast and for about a quarter of
+the cost. Run 2 is the clearer of the two (the pelican carries an RTX 4090 card, the bike is faint); run 1 is a
+night scene where bike and bird are hard to read. DeepSeek's bike is the most complete of the three.
 
 ## Test plan
 

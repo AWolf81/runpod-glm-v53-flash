@@ -61,3 +61,7 @@
   default, to be measured). `scripts/exp_sweep.sh`: `PREFIX` for result labels, passes `dsk2/4/8`, `gsk8`,
   `dsk4gsk8` and `pelican` (thinking on at `xhigh`, MTP, 128K replies, two runs, for the comparison with
   DeepSeek-V4.1-Flash + DSpark); `DRAFTER` and `MAX_TOKENS` set per pass.
+- Phase 1 run (2026-12-21, `results/s1-*`): `TF_EXL3_DOWN_SK=2` 8.77 -> 8.51 ms a step (standard prompts 8.64 ->
+  8.35), bits unchanged; 4 and 8 slices and `GATEUP_SK=8` gain less or lose. Now the entrypoint default (`1` restores
+  the fused down). Highest-effort pelican (`xhigh`, MTP): ~68K tokens in 5.3-6.0 min at 202 tok/s, $0.47-0.54, beside
+  DeepSeek-V4.1-Flash + DSpark at effort 100 (20.5 min, $1.86); SVGs in `docs/`. OpenCode 3/3 with the fixed config.
