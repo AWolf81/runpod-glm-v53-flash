@@ -41,11 +41,11 @@ The engine serves the API only (its `/` answers `{"status": "ok"}`). For a chat 
     docker run -d --name glm-chat -p 3000:8080 \
       -e OPENAI_API_BASE_URL=https://<pod-id>-8000.proxy.runpod.net/v1 \
       -e OPENAI_API_KEY=<your TENSORFOLD_API_KEY> \
-      -e WEBUI_AUTH=False \
+      -e WEBUI_AUTH=False -e ENABLE_OLLAMA_API=False \
       -v open-webui:/app/backend/data \
       ghcr.io/open-webui/open-webui:main
 
-Open http://localhost:3000 and pick GLM-5.3-Flash. `WEBUI_AUTH=False` is for a chat on your own machine only; leave
+Open http://localhost:3000 and pick GLM-5.3-Flash (port taken? use `-p 3001:8080` and http://localhost:3001). `WEBUI_AUTH=False` is for a chat on your own machine only; leave
 it out if others can reach port 3000. Thinking per chat: Chat controls → Advanced params → custom parameter
 `chat_template_kwargs` = `{"enable_thinking": true}`. Stop it with `docker rm -f glm-chat` (chats stay in the
 `open-webui` volume).
