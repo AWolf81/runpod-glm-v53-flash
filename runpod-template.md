@@ -29,9 +29,9 @@ boots of the same pod reuse the download. Terminating the pod deletes it.
       -H "Authorization: Bearer $TENSORFOLD_API_KEY" -H "Content-Type: application/json" \
       -d '{"model":"GLM-5.3-Flash","stream":true,"messages":[{"role":"user","content":"Hi"}]}'
 
-Use streaming: the RunPod proxy cuts requests that take longer than 100 s. Thinking is off by default; per request:
-`"chat_template_kwargs": {"enable_thinking": true}` and `"reasoning_effort": "high"` (or `"xhigh"`, the model's
-"Reasoning Effort: Max"). For OpenCode and other agents use the base URL `https://<pod-id>-8000.proxy.runpod.net/v1`.
+Use streaming: the RunPod proxy cuts requests that take longer than 100 s. Thinking is off by default; per request
+`"reasoning_effort": "high"` turns it on (or `"xhigh"`, the model's "Reasoning Effort: Max"; also
+`"chat_template_kwargs": {"enable_thinking": true}` as a JSON object). For OpenCode and other agents use the base URL `https://<pod-id>-8000.proxy.runpod.net/v1`.
 
 ### Chat in the browser
 
@@ -46,8 +46,9 @@ The engine serves the API only (its `/` answers `{"status": "ok"}`). For a chat 
       ghcr.io/open-webui/open-webui:main
 
 Open http://localhost:3000 and pick GLM-5.3-Flash (port taken? use `-p 3001:8080` and http://localhost:3001). `WEBUI_AUTH=False` is for a chat on your own machine only; leave
-it out if others can reach port 3000. Thinking per chat: Chat controls → Advanced params → custom parameter
-`chat_template_kwargs` = `{"enable_thinking": true}`. Stop it with `docker rm -f glm-chat` (chats stay in the
+it out if others can reach port 3000. Thinking: Chat controls → Advanced Params → Reasoning Effort = `high` (or
+`xhigh`); for every chat, set it on the model (Admin Panel → Settings → Models). A custom `chat_template_kwargs`
+parameter does not work there: Open WebUI sends it as text. Stop it with `docker rm -f glm-chat` (chats stay in the
 `open-webui` volume).
 
 ## Measured (2026-12-20/21, template defaults)
