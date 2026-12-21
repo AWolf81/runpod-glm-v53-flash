@@ -59,7 +59,8 @@ docker buildx bake --load runpod
 
 ## RunPod template
 
-Created with [runpodctl](https://docs.runpod.io/runpodctl/overview) from the repo root;
+Template `3x2zuskhxz` ("glm-5.3-flash-tensorfold v0.1.0", private until it is made public in the console). Created
+with [runpodctl](https://docs.runpod.io/runpodctl/overview) from the repo root;
 [runpod-template.md](runpod-template.md) is the README RunPod shows when someone picks the template:
 
 ```bash
