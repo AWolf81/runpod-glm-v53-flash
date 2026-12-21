@@ -1,11 +1,10 @@
 # GLM-5.3-Flash on a RunPod Pod (TensorFold, 2× RTX PRO 6000)
 
 > [!WARNING]
-> **Work in progress.** The template runs image `61ef814d790a-6fad826147c8-g927e313-p1210`: Mia's 1210 engine
-> stack plus our patches 0097 (prompt crash fix) and 0098 (one-host P2P gather), `HEAD=q8`, MTP. Its engine was
-> measured on pods on 2026-12-20 (results below); this exact tag only differs from the tested
-> `…-g880d5fc-p1210` in docs and the build trigger. The first image, `…-013bb364d4cd-g2bee9bf`, needs
-> `CONTEXT=524288` (its `CONTEXT=auto` restarts in a loop); `auto` is fixed and tested since 2026-12-19. See [PRD.md](PRD.md) for the plan.
+> **Experimental, v0.1.0** ([CHANGELOG](CHANGELOG.md)). Image `ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.0`: Mia's
+> 1210 engine stack plus our patches 0097 (prompt crash fix), 0098 (one-host P2P gather) and 0099 (expert K slices,
+> `TF_EXL3_DOWN_SK=2`), `HEAD=q8`, MTP. Its engine and settings were measured on pods on 2026-12-20/21 (results
+> below). Template README: [runpod-template.md](runpod-template.md). See [PRD.md](PRD.md) for the plan.
 
 Runs [Mia's AI Lab recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold)
 for GLM-5.3-Flash (TensorFold engine, EXL3 4bpw, TP=2) on a rented 2× RTX PRO 6000 pod and serves
@@ -58,11 +57,28 @@ mkdir -p third_party/recipe && cp -r recipe/{LICENSE,NOTICE.md,CREDITS.md,templa
 docker buildx bake --load runpod
 ```
 
-## RunPod template (draft)
+## RunPod template
+
+Created with [runpodctl](https://docs.runpod.io/runpodctl/overview) from the repo root;
+[runpod-template.md](runpod-template.md) is the README RunPod shows when someone picks the template:
+
+```bash
+runpodctl template create \
+  --name "glm-5.3-flash-tensorfold v0.1.0" \
+  --image ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.0 \
+  --container-disk-in-gb 60 --volume-in-gb 250 --volume-mount-path /workspace \
+  --ports "8000/http,22/tcp" --port-labels "8000=api,22=ssh" \
+  --env '{"TENSORFOLD_API_KEY":"{{ RUNPOD_SECRET_TENSORFOLD_API_KEY }}","DRAFTER":"mtp","CONTEXT":"524288","PARALLEL":"4","THINKING":"0","REASONING_EFFORT":"high","GPU_PRICE_PER_HR":"5.38"}' \
+  --readme "$(cat runpod-template.md)"
+```
+
+Refresh the README of an existing template with `runpodctl template update <template-id> --readme "$(cat
+runpod-template.md)"`. The allowed CUDA versions (13.x) and making the template public are set in the RunPod console
+(Templates → Edit); `runpodctl` cannot set them.
 
 | Setting | Value |
 |---|---|
-| Image | `ghcr.io/awolf81/runpod-glm-v53-flash:<tag>` |
+| Image | `ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.0` (or its pin tag) |
 | GPUs | 2× RTX PRO 6000 (96 GB); minimum vRAM 96 GB |
 | Allowed CUDA versions | 13.x only |
 | Volume disk | 250 GB at `/workspace` (not a network volume) |

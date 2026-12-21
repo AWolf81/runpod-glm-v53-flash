@@ -1,0 +1,58 @@
+# GLM-5.3-Flash (TensorFold, 2× RTX PRO 6000), v0.1.0, experimental
+
+Serves GLM-5.3-Flash (EXL3 4bpw, TP=2 on two GPUs) with the TensorFold engine on port 8000: an OpenAI-compatible
+API with tool calls and image input, protected by an API key. Built from
+[Mia's AI Lab recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold) with her 1210 engine
+patch stack and three patches of ours (a prompt crash fix, a faster exchange between the GPUs, expert tiling for these cards). **Experimental.** Full docs, benchmarks and costs:
+https://github.com/AWolf81/runpod-glm-v53-flash
+
+## Deploy
+
+- **2× RTX PRO 6000 (96 GB)**, Secure Cloud, about $5.38-5.44/hr. One GPU is not enough.
+- A CUDA 13 driver on the host (filter "CUDA 13.x" when deploying).
+- **250 GB Volume disk** at `/workspace` (not a network volume), 60 GB container disk (template defaults).
+- A RunPod secret **`TENSORFOLD_API_KEY`** (required, protects your endpoint).
+
+## First boot
+
+Pulls the image (about 10 min on a new host), then downloads the checkpoint (176 GB) to `/workspace` once; the log
+shows time, speed and GPU cost (589 s at 298 MB/s on our test, $0.88). The API is up when the log says LIVE. Later
+boots of the same pod reuse the download. Terminating the pod deletes it.
+
+## Use
+
+    curl https://<pod-id>-8000.proxy.runpod.net/v1/chat/completions \
+      -H "Authorization: Bearer $TENSORFOLD_API_KEY" -H "Content-Type: application/json" \
+      -d '{"model":"GLM-5.3-Flash","stream":true,"messages":[{"role":"user","content":"Hi"}]}'
+
+Use streaming: the RunPod proxy cuts requests that take longer than 100 s. Thinking is off by default; per request:
+`"chat_template_kwargs": {"enable_thinking": true}` and `"reasoning_effort": "high"` (or `"xhigh"`, the model's
+"Reasoning Effort: Max"). For OpenCode and other agents use the base URL `https://<pod-id>-8000.proxy.runpod.net/v1`.
+
+## Measured (2026-12-20/21, template defaults)
+
+| | |
+|---|---|
+| Decode, one stream, MTP, 56 standard prompts | 227 tok/s (prose ~210, code ~475) |
+| Plain decode step (no drafter) | 8.5 ms |
+| Prompt reading | 6,700 tok/s at 4K, 9,200 at 16K, ~10,000 at 60K |
+| Context | 524,288 tokens a stream, 4 streams |
+| Highest-effort pelican (thinking `xhigh`) | ~68K tokens in 5.3-6.0 min at 202 tok/s, about $0.50 |
+| HumanEval / GSM8K (thinking off) | 94.5 % / 98.0 % |
+
+## Settings
+
+| Variable | Default | |
+|---|---|---|
+| `TENSORFOLD_API_KEY` | secret | required |
+| `DRAFTER` | `mtp` | the checkpoint's own MTP head; `none` turns drafting off. `dflash2` is **non-commercial** (CC BY-NC-ND 4.0) and here no faster than MTP |
+| `CONTEXT` | `524288` | tokens a stream; `auto` sizes to the largest that fits (about 660K) |
+| `PARALLEL` | `4` | streams |
+| `THINKING`, `REASONING_EFFORT` | `0`, `high` | request defaults; each request can override them |
+| `GPU_PRICE_PER_HR` | `5.38` | only for the cost lines in the log |
+| `HF_TOKEN` | not set | the weights are public |
+
+Any `TF_*`, `TENSORFOLD_*` or `NCCL_*` variable reaches the engine unchanged. Logs: the pod log and `/workspace/logs/`.
+
+Licences: this repo MIT; Mia's recipe and TensorFold Apache-2.0; the weights and the drafters have their own (see
+THIRD_PARTY.md in the repo).

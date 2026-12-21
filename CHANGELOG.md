@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## v0.1.0 (2026-12-21), experimental
+
+First release: GLM-5.3-Flash on a RunPod pod with 2× RTX PRO 6000, from Mia's RTX recipe (`61ef814d`) with the
+96-patch engine stack of her 1210 DGX Spark recipe and our patches 0097-0099. RunPod template with
+[runpod-template.md](runpod-template.md) as its README.
+
+- Engine: TensorFold 1.3.0 (`81de26f6`) with Mia's 1210 stack (FP8 prompt kernels), 0097 (a TP=2 prompt crash with
+  a 2,049-2,303-token pair tail), 0098 (decode exchanges by CUDA IPC peer stores instead of NCCL), 0099 (the routed
+  experts' down in 2 K slices on 188 SMs, `TF_EXL3_DOWN_SK=2`). Defaults: `DRAFTER=mtp`, `HEAD=q8`,
+  `CONTEXT=524288`, `PARALLEL=4`.
+- Measured on RunPod (2026-12-20/21): plain decode step 10.94 ms (first image) -> 8.51 ms; MTP on the 56 standard
+  prompts 227 tok/s (prose ~210, code ~475); prompt reading 6,700 tok/s at 4K to ~10,000 at 60K; needles 3/3 to
+  256K (first image) and at 60K/128K on the 1210 stack; tool calls pass; HumanEval 94.5 %, GSM8K 98.0 %; OpenCode solves its test task 3/3 (hidden tests 5/5).
+- Against Mia's published table (old engine, 400 W cards): ahead on prompt reading and with a drafter, behind on
+  the plain step (8.51 against 7.05 ms); the plan to close it: [docs/step-plan.md](docs/step-plan.md).
+- Test and benchmark tools: `scripts/bench.py` (comparable speed test), `scripts/nll.py`, `scripts/correctness.py`,
+  `scripts/opencode_test.sh`, `scripts/exp_sweep.sh` (switch sweeps, Nsight Systems profile, pelican pass).
+
+### Changes up to v0.1.0
+
 - Project skeleton (M1): `pins.env`, Dockerfile stage on top of Mia's recipe image,
   `docker-bake.hcl`, GitHub Actions build that pushes to GHCR, `entrypoint.sh`.
 - `entrypoint.sh` follows Mia's start.sh: config.json overlay (symlinked model view), chat template
