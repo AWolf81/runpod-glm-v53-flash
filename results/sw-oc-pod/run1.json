@@ -1,0 +1,13 @@
+{
+ "note": "Scored by hand: the run was stopped after 353 s. The main agent fixed inventory.py with three edits in its first ~6 s and reported done at ~80 s, then handed 'run pytest' to a subagent (task tool). The config's bash rules ended with \"*\": \"deny\", and OpenCode applies the LAST matching rule, so pytest was denied too; the subagent then looped on grep (468 calls). Fixed in scripts/opencode_test.sh: \"*\": \"deny\" first, task denied, Claude Code files and external skills off.",
+ "ran_on": "the pod (POD_LOCAL=1)",
+ "drafter": "mtp",
+ "wall_s_until_stopped": 353,
+ "agent_reported_done_s": 80,
+ "steps": 504,
+ "output_tokens": 16782,
+ "visible_tests": "5 passed",
+ "hidden_tests": "5 passed",
+ "tests_untouched": true,
+ "ran_pytest_itself": false
+}

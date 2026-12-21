@@ -431,7 +431,55 @@ have. Mia's old RTX engine had a one-shot gather by CUDA IPC peer stores (her pa
 The plain step is now 8.55-8.68 ms against the 7.05 ms of Mia's old engine on her cards. In use (MTP, standard
 prompts) it is ahead of her published table for both prose and code.
 
-Next: [docs/step-plan.md](docs/step-plan.md), the plan from 8.68 ms to 7 ms or below; phase 0 is prepared.
+Next: [docs/step-plan.md](docs/step-plan.md), the plan from 8.68 ms to 7 ms or below.
+
+### Phase 0: decode switches, kernel profile, answer correctness, OpenCode (2026-12-21)
+
+One pod, image `g927e313` (`gb6dd779` for the profile and the MTP pass), about 2.4 h, ~$13.
+[scripts/exp_sweep.sh](scripts/exp_sweep.sh), raw: `results/sw-*`.
+
+**Decode switches** (tuned upstream on GB10; plain step, `DRAFTER=none`, `HEAD=q8`, P2P gather on). None is faster
+than the defaults by the 0.1 ms that would make it a default:
+
+| Pass | Plain step | 56 standard prompts | NLL against base |
+|---|---:|---:|---|
+| **base (defaults)** | **8.86 ms** | **8.72 ms** | reference |
+| `TF_EXL3_GATEUP_SK=2` / `=4` | 8.83 / 8.83 | 8.73 / 8.67 | identical |
+| `TF_GLM_HC_MMA=0` | 8.90 | 8.80 | -0.37 %, 98.4 % same top choice |
+| `TF_GLM_KDA_PAD=1` / `TF_EXL3_GROUP_BM=0` | 8.98 / 9.01 | 8.72 / 8.81 | identical |
+| `TF_GLM_HC_DEC_FUSE=0` / `TF_GLM_KDA_DECODE_WIDE=0` | 9.05 / 9.19 | 9.03 / 8.99 | identical |
+| `TF_GLM_MLA64=0` | 9.32 | 9.01 | -0.34 %, 98.35 % |
+| `TF_EXL3_GATEUP_SK=1` | 9.76 | 9.57 | identical |
+| `TF_GLM_L2PF=1` | 10.34 | 10.43 | identical |
+
+**Kernel profile** (Nsight Systems, one 128-token request, rank 0, `results/sw-nsys/`): 8.97 ms a token, of which the
+GPU is busy 8.44 and idle 0.53. Kernels in the decode graph overlap (up to 8 at once), so each moment is split evenly
+among the kernels running then (`r0_share.json`):
+
+| Part of a token | ms |
+|---|---:|
+| Routed experts (EXL3 grouped gate/up and down, shared-expert combine, SwiGLU) | 3.06 |
+| Dense q8 matmuls (`glm_mm8_16`, about 270 launches a token, + `glm_mm_reduce`) | 2.87 |
+| KDA | 0.76 |
+| P2P gather | 0.57 |
+| MLA | 0.41 |
+| Hyper-connections | 0.36 |
+| Router and top-k | 0.35 |
+
+**With MTP** (`results/sw-mtp/`): standard prompts 227.0 tok/s overall (MT-Bench 209.2, HumanEval 474.5), as on
+2026-12-20. Story prompt at 1-4 streams: 160 / 221 / 260 / 283 tok/s. The 56 standard prompts through 2 / 3 / 4
+workers at once (`bench.py --standard-streams`, client-side through the RunPod proxy): 232 / 181 / 220 tok/s; a first
+2-worker pass gave 123 and was not repeatable, so these need a repeat before they are compared with anything.
+
+**Answer correctness** ([scripts/correctness.py](scripts/correctness.py), MTP, greedy, thinking off,
+`results/sw-correct/`): HumanEval pass@1 **94.5 %** (155/164), GSM8K **98.0 %** (196/200).
+
+**OpenCode** ([scripts/opencode_test.sh](scripts/opencode_test.sh), `results/sw-oc-pod/`): one run counted. The agent
+fixed the module with three edits in its first seconds; visible tests 5/5, hidden tests 5/5, tests untouched; it
+reported done after ~80 s. It did not end by itself: the test's bash rules ended with `"*": "deny"`, and OpenCode
+applies the last matching rule, so pytest was denied as well; the agent handed the test run to a subagent, which looped
+on `grep` until stopped. Fixed in the script (deny first, then the allows; no subagents; no Claude Code files or
+external skills). OpenCode also needs about 5 GB of RAM: `POD_LOCAL=1` runs it on the pod.
 
 ### Pelicans
 

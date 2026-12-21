@@ -36,7 +36,7 @@ Kernels are compiled and checked locally first (RTX 5060 Ti, the same sm_120; CU
 Odds: 7.5 ms or below likely (phases 0-2); 7.05 or below about even (needs phase 3). Part of the gap may be the
 Server Edition's clocks (2.3 GHz under load), which software cannot change.
 
-## Phase 0 run (prepared 2026-12-20)
+## Phase 0 run (prepared 2026-12-20, run 2026-12-21: results below)
 
 Image: `ghcr.io/awolf81/runpod-glm-v53-flash:61ef814d790a-6fad826147c8-g927e313-p1210` (the template's since 2026-12-20; it carries the entrypoint's `NSYS=1`). One pod, about
 1.5-2 hours (~$8-10):
@@ -58,6 +58,23 @@ order of phases 1-3.
 Risks: `nsys launch` flags not as expected (the pass fails, the others still run: it is second in the list, so put
 it last with `PASSES=...` if it hangs the restart); Nsight Systems missing from the CUDA apt repository (the entrypoint
 stops with a clear error under `NSYS=1` only).
+
+## Phase 0 results (2026-12-21)
+
+Raw: `results/sw-*`; summary in the README ("Phase 0").
+
+- Base 8.86 ms (8.68 on 2026-12-20's pod: the same within pod-to-pod spread). **No decode switch gains** the 0.1 ms
+  needed (best `TF_EXL3_GATEUP_SK=2/4`, 0.03 ms, noise); `TF_GLM_L2PF=1` +1.5 ms, `GATEUP_SK=1` +0.9 ms. The 0-0.5 ms
+  hoped for from switches is 0: the rest must come from kernel work.
+- Nsight Systems (`results/sw-nsys/r0_share.json`, time split among overlapping kernels): routed experts 3.06 ms,
+  dense q8 matmuls 2.87 (`glm_mm8_16` ~270 launches a token, avg ~35 µs, + `glm_mm_reduce`), KDA 0.76, P2P gather
+  0.57, MLA 0.41, hyper-connections 0.36, router 0.35; idle 0.53.
+- The dense matmuls were hidden inside the `TF_GLM_PROF` buckets (kda, mla, router) before. They are the second
+  target, as large as the experts.
+
+Order of the next phases, by size: (1) routed experts, (1b) the dense `glm_mm8_16` split-K path: tile and split
+counts for 188 SMs, the reduce folded into the next kernel, fewer launches, (2) exchanges, idle gaps (0.53 ms) and
+launch overhead, (3) KDA. Note: `DENSE=q6` is 0.13 ms faster but costs 0.59 % NLL (2026-12-20), so not a free win.
 
 ## Local kernel work (for phases 1-3)
 

@@ -1,0 +1,16 @@
+{
+ "label": "sw-correct",
+ "date": "2026-12-21T10:33:47Z",
+ "humaneval": {
+  "problems": 164,
+  "passed": 155,
+  "pass_at_1": 94.5,
+  "seconds": 62
+ },
+ "gsm8k": {
+  "questions": 200,
+  "correct": 196,
+  "accuracy": 98.0,
+  "seconds": 77
+ }
+}

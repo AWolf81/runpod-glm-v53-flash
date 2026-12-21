@@ -22,6 +22,7 @@ Writes results/<label>/bench.json. Standard library only.
   prefill   as without --standard, plus a straight-line fit of TTFT on prompt tokens up to 40K:
             fixed ms a request and tok/s a further token.
   scripts/bench.py --label std-dflash2 --standard [--prefill ...] [--streams 1 2 3 4]
+--standard-streams 2 3 4: the same 56 prompts through 2, 3 and 4 workers at once (total and per-request tok/s).
 """
 import argparse
 import json
@@ -138,6 +139,38 @@ def standard(base, key, tokens):
     return {"groups": groups, "requests": done}
 
 
+def standard_streams(base, key, streams, tokens):
+    """The 56 standard prompts through N workers at once (each takes the next prompt when it finishes):
+    total tok/s = all output tokens over the wall time; per stream = the engine's mean decode tok/s."""
+    prompts = [json.loads(line) for line in (ROOT / "prompts" / "standard.jsonl").read_text().splitlines()]
+    todo, done, lock = list(prompts), [], threading.Lock()
+
+    def worker():
+        while True:
+            with lock:
+                if not todo:
+                    return
+                p = todo.pop(0)
+            r = chat(base, key, p["prompt"], max_tokens=tokens, extra={"temperature": 0})
+            with lock:
+                done.append(r)
+
+    t0 = time.time()
+    th = [threading.Thread(target=worker) for _ in range(streams)]
+    for t in th:
+        t.start()
+    for t in th:
+        t.join()
+    wall = time.time() - t0
+    toks = sum(r["output_tokens"] for r in done)
+    per = [r["server_decode_tok_s"] or r["client_decode_tok_s"] for r in done]
+    row = {"streams": streams, "requests": len(done), "output_tokens": toks, "wall_s": round(wall, 1),
+           "total_tok_s": round(toks / wall, 1), "per_request_tok_s": round(sum(per) / len(per), 1)}
+    print(f"  standard x{streams}: {toks} tokens in {row['wall_s']} s, total {row['total_tok_s']} tok/s, "
+          f"per request {row['per_request_tok_s']} tok/s", flush=True)
+    return row
+
+
 def decode(base, key, streams, tokens):
     prompt = "Write a long, detailed story about a lighthouse keeper on a remote island during a winter storm."
     results = [None] * streams
@@ -175,6 +208,8 @@ def main():
     ap.add_argument("--streams", type=int, nargs="*", default=[1, 2, 3, 4])
     ap.add_argument("--decode-tokens", type=int, default=int(os.environ.get("DECODE_TOKENS", 1024)))
     ap.add_argument("--standard", action="store_true", help="hardware, step and standard-prompt sets (see above)")
+    ap.add_argument("--standard-streams", type=int, nargs="*", default=[],
+                    help="the 56 standard prompts through N workers at once, for each N given (e.g. 2 3 4)")
     a = ap.parse_args()
     key = os.environ.get("TENSORFOLD_API_KEY") or sys.exit("set TENSORFOLD_API_KEY")
     base = re.sub(r"/(v1)?/?$", "", os.environ.get("BASE_URL", "http://localhost:8000"))
@@ -198,6 +233,11 @@ def main():
         res["prefill"] = prefill(base, key, a.prefill)
         res["prefill_fit"] = prefill_fit(res["prefill"])
         print(f"  fit up to 40K prompt tokens: {res['prefill_fit']}", flush=True)
+        path.write_text(json.dumps(res, indent=1))
+    if a.standard_streams:
+        print("== standard prompts, several streams", flush=True)
+        res["standard_streams"] = [standard_streams(base, key, n, int(os.environ.get("STANDARD_TOKENS", 512)))
+                                   for n in a.standard_streams]
         path.write_text(json.dumps(res, indent=1))
     if a.streams:
         print("== decode", flush=True)

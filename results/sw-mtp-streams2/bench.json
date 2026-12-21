@@ -1,0 +1,43 @@
+{
+ "label": "sw-mtp-streams2",
+ "standard_streams": [
+  {
+   "streams": 1,
+   "requests": 56,
+   "output_tokens": 10454,
+   "wall_s": 73.9,
+   "total_tok_s": 141.5,
+   "per_request_tok_s": 265.4
+  },
+  {
+   "streams": 2,
+   "requests": 56,
+   "output_tokens": 10440,
+   "wall_s": 44.9,
+   "total_tok_s": 232.3,
+   "per_request_tok_s": 174.8
+  }
+ ],
+ "date": "2026-12-21T10:55:26Z",
+ "mia": {
+  "prefill_tok_s": {
+   "4K": 5943.1,
+   "64K": 5961.5,
+   "256K": 5503.1
+  },
+  "decode_total_tok_s": {
+   "1": 245.5,
+   "2": 336.6,
+   "3": 385.5,
+   "4": 436.6
+  },
+  "prefill_fit_upto_40k": {
+   "fixed_ms": 102,
+   "marginal_tok_s": 6086
+  },
+  "plain_step_ms": 7.05,
+  "prose_tok_s": 185,
+  "code_tok_s": 302,
+  "note": "Mia: 400 W cap, DFlash2 drafter (her default); step, prose and code tok/s from her docs/handoff.md (91 patches, older engine)"
+ }
+}

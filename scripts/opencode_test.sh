@@ -5,12 +5,16 @@
 # whether it left the tests untouched, and the server's own figures for the run's requests (from its `done` lines).
 #
 #   POD_ID=... TENSORFOLD_API_KEY=... POD_SSH="root@<ip> -p <port>" [RUNS=3] [LABEL=oc-mtp] scripts/opencode_test.sh
+#   on the pod itself: POD_ID=... TENSORFOLD_API_KEY=... POD_LOCAL=1 scripts/opencode_test.sh (opencode, pytest on PATH)
 #
 # OpenCode runs in a throwaway folder with its own config (XDG dirs; no user config, plugins or rules), the model as
 # an OpenAI-compatible provider, and permissions limited to editing files and running pytest, ls and cat there.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${POD_ID:?set POD_ID}" "${TENSORFOLD_API_KEY:?set TENSORFOLD_API_KEY}" "${POD_SSH:?set POD_SSH}"
+: "${POD_ID:?set POD_ID}" "${TENSORFOLD_API_KEY:?set TENSORFOLD_API_KEY}"
+# POD_LOCAL=1: run on the pod itself (OpenCode takes ~5 GB of RAM); the engine's log is then read directly
+if [[ "${POD_LOCAL:-0}" == 1 ]]; then pod() { bash -c "$1"; }
+else : "${POD_SSH:?set POD_SSH}"; pod() { ssh -o BatchMode=yes $POD_SSH "$1"; }; fi
 RUNS="${RUNS:-3}"
 LABEL="${LABEL:-oc}"
 FIX=prompts/opencode/inventory
@@ -41,19 +45,21 @@ for i in $(seq 1 "$RUNS"); do
   "share": "disabled",
   "permission": {
     "edit": "allow",
+    "task": "deny",
     "webfetch": "deny",
     "external_directory": "deny",
-    "bash": { "python -m pytest*": "allow", "python3 -m pytest*": "allow", "pytest*": "allow", "ls*": "allow", "cat*": "allow", "*": "deny" }
+    "bash": { "*": "deny", "python -m pytest*": "allow", "python3 -m pytest*": "allow", "pytest*": "allow", "ls*": "allow", "cat*": "allow" }
   }
 }
 EOF
-    before=$(ssh -o BatchMode=yes $POD_SSH "wc -l < $LOG")
+    before=$(pod "wc -l < $LOG")
     t0=$(date +%s.%N)
-    XDG_CONFIG_HOME="$w/xdg-config" XDG_DATA_HOME="$w/xdg-data" \
-        timeout 1200 opencode run --pure --auto --format json -m runpod/GLM-5.3-Flash --dir "$w/repo" "$(cat "$FIX/task.md")" \
+    XDG_CONFIG_HOME="$w/xdg-config" XDG_DATA_HOME="$w/xdg-data" OPENCODE_DISABLE_CLAUDE_CODE=1 \
+        OPENCODE_DISABLE_EXTERNAL_SKILLS=1 OPENCODE_DISABLE_AUTOUPDATE=1 \
+        timeout 1200 opencode run --pure --auto --print-logs --log-level INFO --format json -m runpod/GLM-5.3-Flash --dir "$w/repo" "$(cat "$FIX/task.md")" < /dev/null \
         > "$OUT/run$i.events.jsonl" 2> "$OUT/run$i.stderr.txt" || echo "run $i: opencode exited $?"
     t1=$(date +%s.%N)
-    ssh -o BatchMode=yes $POD_SSH "tail -n +$((before + 1)) $LOG | grep '\[tensorfold\] done'" > "$OUT/run$i.done.txt" || true
+    pod "tail -n +$((before + 1)) $LOG | grep '\[tensorfold\] done'" > "$OUT/run$i.done.txt" || true
     cp "$w/repo/inventory.py" "$OUT/run$i.inventory.py" 2>/dev/null || true
     git -C "$w/repo" diff --stat > "$OUT/run$i.diffstat.txt" || true
     sha_after="$(sha256sum "$w/repo/test_inventory.py" | cut -d' ' -f1)"

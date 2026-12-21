@@ -48,3 +48,10 @@
 - `scripts/correctness.py`: answer correctness, HumanEval pass@1 (164 problems, run without network in Docker) and
   GSM8K accuracy (200 questions).
 
+- Phase 0 run (2026-12-21): decode-switch sweep (no switch beats the defaults; none changed), Nsight Systems kernel
+  profile (routed experts 3.06 ms, dense q8 matmuls 2.87 ms of 8.97 ms a token), MTP 227 tok/s on the standard
+  prompts, HumanEval 94.5 %, GSM8K 98.0 %, OpenCode solves the task (hidden tests 5/5). `NSYS=1`: `--sample` and
+  `--cpuctxsw` moved from `nsys launch` to `nsys start` (refused by Nsight Systems 2026.5 on launch).
+- `scripts/bench.py --standard-streams 2 3 4`: the standard prompts through several workers at once.
+- `scripts/opencode_test.sh`: bash rules in the right order (OpenCode applies the last match), no subagents, no
+  Claude Code files or external skills, stdin closed, `POD_LOCAL=1` to run on the pod.
