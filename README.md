@@ -1,5 +1,13 @@
 # GLM-5.3-Flash on a RunPod Pod (TensorFold, 2× RTX PRO 6000)
 
+[![Status: experimental](https://img.shields.io/badge/status-experimental-orange)](CHANGELOG.md)
+[![Release v0.1.1](https://img.shields.io/badge/release-v0.1.1-informational)](https://github.com/AWolf81/runpod-glm-v53-flash/releases/tag/v0.1.1)
+[![RunPod template](https://img.shields.io/badge/RunPod-template-673ab7)](https://console.runpod.io/hub/template/3x2zuskhxz?ref=nqca85x5)
+
+**Use the public template:** [GLM-5.3-Flash on RunPod](https://console.runpod.io/hub/template/3x2zuskhxz?ref=nqca85x5).
+Deploy with **2× RTX PRO 6000** (GPU count 2) and create the RunPod secret `TENSORFOLD_API_KEY` first; see
+[runpod-template.md](runpod-template.md).
+
 > [!WARNING]
 > **Experimental, v0.1.1** ([CHANGELOG](CHANGELOG.md)). Image `ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.1`: Mia's
 > 1210 engine stack plus our patches 0097 (prompt crash fix), 0098 (one-host P2P gather) and 0099 (expert K slices,
@@ -59,7 +67,7 @@ docker buildx bake --load runpod
 
 ## RunPod template
 
-Template `3x2zuskhxz` ("glm-5.3-flash-tensorfold v0.1.1", private until it is made public in the console). Created
+[Public template](https://console.runpod.io/hub/template/3x2zuskhxz?ref=nqca85x5) `3x2zuskhxz` ("glm-5.3-flash-tensorfold v0.1.1"). Created
 with [runpodctl](https://docs.runpod.io/runpodctl/overview) from the repo root;
 [runpod-template.md](runpod-template.md) is the README RunPod shows when someone picks the template:
 

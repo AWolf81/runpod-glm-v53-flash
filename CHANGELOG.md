@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The RunPod template is public: https://console.runpod.io/hub/template/3x2zuskhxz?ref=nqca85x5 (README badge and link).
+
 ## v0.1.1 (2026-12-21), experimental
 
 - The entrypoint stops at once with the reason when `TENSORFOLD_API_KEY` is RunPod's unresolved secret placeholder
