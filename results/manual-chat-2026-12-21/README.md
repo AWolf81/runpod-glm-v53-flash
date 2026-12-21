@@ -1,6 +1,8 @@
 # Manual chat test (2026-12-21)
 
-Five hand-picked prompts against a pod deployed from the public template (v0.1.1, `ol9s8ysf4b5zi9`, 2× RTX PRO 6000,
+Five hand-picked prompts against a pod deployed from the public template
+[`3x2zuskhxz`](https://console.runpod.io/hub/template/3x2zuskhxz?ref=nqca85x5) (v0.1.1, image
+`ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.1`, 2× RTX PRO 6000 Server Edition,
 MTP), through [Open WebUI](https://github.com/open-webui/open-webui) on a laptop (see "Chat in the browser" in
 [runpod-template.md](../../runpod-template.md)). Thinking on with `reasoning_effort: high` unless noted. Token counts,
 times and speeds are the engine's own `done` lines. Open WebUI adds about 10K tokens of its own system prompt and tool
