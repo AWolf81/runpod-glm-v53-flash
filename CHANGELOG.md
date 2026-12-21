@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Template README: chat in the browser with Open WebUI on your own computer.
+- Manual chat test on a template pod (`results/manual-chat-2026-12-21/`): maths correct with a proof, poem one "e" off,
+  Snake game correct, cost estimate right on an unstated premise, data-centre pelican good in 48 s.
 - The RunPod template is public: https://console.runpod.io/hub/template/3x2zuskhxz?ref=nqca85x5 (README badge and link).
 
 ## v0.1.1 (2026-12-21), experimental

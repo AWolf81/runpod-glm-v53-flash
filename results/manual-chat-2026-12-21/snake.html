@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: var(--owui-background);
+    color: var(--owui-text);
+  }
+  h1 { font-size: 1.15rem; margin: 0; letter-spacing: 0.02em; }
+  .hud { display: flex; gap: 28px; font-size: 0.95rem; }
+  .hud b { color: var(--owui-accent); }
+  canvas {
+    background: var(--owui-surface);
+    border: 1px solid var(--owui-border);
+    border-radius: 10px;
+    max-width: 92vw;
+    height: auto;
+  }
+  .hint { margin: 0; font-size: 0.8rem; color: var(--owui-muted); }
+</style>
+</head>
+<body>
+<h1>Snake</h1>
+<div class="hud">
+  <span>Score <b id="score">0</b></span>
+  <span>Best <b id="best">0</b></span>
+  <span>Speed <b id="speed">1</b></span>
+</div>
+<canvas id="game" width="400" height="400"></canvas>
+<p class="hint">Arrows to move &middot; Space to pause &middot; Enter to restart</p>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const CELL = 20, COLS = 20, ROWS = 20, W = canvas.width, H = canvas.height;
+
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const speedEl = document.getElementById('speed');
+
+  // ---- High-score persistence: localStorage, with a graceful fallback ----
+  const hasLS = (() => {
+    try { const k = '__snake_test'; localStorage.setItem(k, k); localStorage.removeItem(k); return true; }
+    catch { return false; }
+  })();
+  const hasOUI = typeof window.openwebui !== 'undefined' &&
+                 window.openwebui && typeof window.openwebui.get === 'function';
+
+  let highScore = 0;
+  (async () => {
+    if (hasLS) {
+      highScore = parseInt(localStorage.getItem('snakeHighScore') || '0', 10) || 0;
+    } else if (hasOUI) {
+      try { highScore = parseInt((await openwebui.get('snakeHighScore')) || '0', 10) || 0; } catch {}
+    }
+    bestEl.textContent = highScore;
+  })();
+
+  function persistHigh() {
+    if (hasLS) {
+      try { localStorage.setItem('snakeHighScore', String(highScore)); } catch {}
+    } else if (hasOUI) {
+      openwebui.set('snakeHighScore', highScore).catch(() => {});
+    }
+  }
+
+  // ---- Game state ----
+  const BASE_MS = 130, MIN_MS = 55, MS_PER_LEVEL = 8; // speed up every 5 apples
+  let snake, dir, queue, food, score, apples, alive, paused, started, lastStep;
+
+  const level = () => Math.floor(apples / 5);
+  const stepInterval = () => Math.max(MIN_MS, BASE_MS - level() * MS_PER_LEVEL);
+
+  function reset() {
+    snake = [{ x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];
+    dir = { x: 1, y: 0 };
+    queue = [];
+    score = 0;
+    apples = 0;
+    alive = true;
+    paused = false;
+    started = false;
+    lastStep = 0;
+    placeFood();
+    updateHud();
+  }
+
+  function placeFood() {
+    do {
+      food = { x: (Math.random() * COLS) | 0, y: (Math.random() * ROWS) | 0 };
+    } while (snake.some(s => s.x === food.x && s.y === food.y));
+  }
+
+  function updateHud() {
+    scoreEl.textContent = score;
+    speedEl.textContent = level() + 1;
+    bestEl.textContent = highScore;
+  }
+
+  // ---- Input ----
+  const DIRS = {
+    ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
+    ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }
+  };
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (alive && started) paused = !paused;
+      return;
+    }
+    if (e.key === 'Enter') {
+      if (!alive) reset();
+      return;
+    }
+    const d = DIRS[e.key];
+    if (!d || !alive) return;
+    e.preventDefault();
+    if (!started) started = true;
+    // Queue turns so two quick presses within one tick both register,
+    // and block 180-degree reversals.
+    const last = queue.length ? queue[queue.length - 1] : dir;
+    const isReverse = d.x === -last.x && d.y === -last.y;
+    const isSame = d.x === last.x && d.y === last.y;
+    if (!isReverse && !isSame && queue.length < 2) queue.push(d);
+  });
+
+  canvas.addEventListener('click', () => { if (!alive) reset(); });
+
+  // ---- Tick ----
+  function step() {
+    if (queue.length) dir = queue.shift();
+    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    const willEat = head.x === food.x && head.y === food.y;
+    const body = willEat ? snake : snake.slice(0, -1); // tail vacates unless eating
+
+    const hitWall = head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS;
+    const hitSelf = body.some(s => s.x === head.x && s.y === head.y);
+    if (hitWall || hitSelf) { die(); return; }
+
+    snake.unshift(head);
+    if (willEat) {
+      score += 10;
+      apples++;
+      if (score > highScore) {
+        highScore = score;
+        persistHigh();
+      }
+      placeFood();
+      updateHud();
+    } else {
+      snake.pop();
+    }
+  }
+
+  function die() {
+    alive = false;
+    updateHud();
+  }
+
+  // ---- Drawing ----
+  function segColor(i, n) {
+    // Gradient from head (green) to tail (violet)
+    const t = n <= 1 ? 0 : i / (n - 1);
+    const h = 140 + (285 - 140) * t;
+    const l = 55 - 13 * t;
+    return `hsl(${h} 85% ${l}%)`;
+  }
+
+  function roundedRect(x, y, w, h, r) {
+    if (ctx.roundRect) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.fill();
+    } else {
+      ctx.fillRect(x, y, w, h);
+    }
+  }
+
+  function drawGrid() {
+    ctx.strokeStyle = 'rgba(128,128,128,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 1; i < COLS; i++) {
+      ctx.moveTo(i * CELL + 0.5, 0); ctx.lineTo(i * CELL + 0.5, H);
+      ctx.moveTo(0, i * CELL + 0.5); ctx.lineTo(W, i * CELL + 0.5);
+    }
+    ctx.stroke();
+  }
+
+  function drawApple() {
+    const cx = food.x * CELL + CELL / 2, cy = food.y * CELL + CELL / 2 + 1;
+    ctx.fillStyle = '#e5484d';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4c9a3f';
+    ctx.beginPath();
+    ctx.ellipse(cx + 3, cy - 8, 3, 1.6, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawSnake() {
+    const n = snake.length;
+    for (let i = n - 1; i >= 0; i--) {
+      ctx.fillStyle = segColor(i, n);
+      const pad = i === 0 ? 1 : 2;
+      roundedRect(snake[i].x * CELL + pad, snake[i].y * CELL + pad,
+                  CELL - pad * 2, CELL - pad * 2, i === 0 ? 7 : 5);
+    }
+    // Eyes on the head, placed perpendicular to the direction of travel
+    const h = snake[0];
+    ctx.fillStyle = '#0b0b0b';
+    const cx = h.x * CELL + CELL / 2, cy = h.y * CELL + CELL / 2;
+    const fx = dir.x * 3, fy = dir.y * 3; // slight forward shift
+    const px = dir.y !== 0 ? 4 : 0, py = dir.x !== 0 ? 4 : 0; // perpendicular spread
+    ctx.beginPath();
+    ctx.arc(cx + fx + px, cy + fy + py, 2, 0, Math.PI * 2);
+    ctx.arc(cx + fx - px, cy + fy - py, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function overlay(title, sub) {
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText(title, W / 2, H / 2 - 8);
+    ctx.font = '14px sans-serif';
+    ctx.fillText(sub, W / 2, H / 2 + 20);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawGrid();
+    drawApple();
+    drawSnake();
+    if (!alive) {
+      overlay('Game Over', `Score ${score} · Enter or click to restart`);
+    } else if (paused) {
+      overlay('Paused', 'Space to resume');
+    } else if (!started) {
+      overlay('Snake', 'Press an arrow key to start');
+    }
+  }
+
+  // ---- Loop ----
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (!lastStep) lastStep = ts;
+    if (started && !paused && alive && ts - lastStep >= stepInterval()) {
+      lastStep = ts;
+      step();
+    }
+    draw();
+  }
+
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

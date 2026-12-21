@@ -1,0 +1,523 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pelican in the Data Centre</title>
+<style>
+  body { background: var(--owui-background, #0f1117); display:flex; justify-content:center; padding:2rem 1rem; }
+  svg { max-width: 1000px; width:100%; height:auto; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1000 700" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Floor gradient -->
+    <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a4150"/>
+      <stop offset="1" stop-color="#232833"/>
+    </linearGradient>
+    <!-- Wall gradient -->
+    <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#151a24"/>
+      <stop offset="1" stop-color="#2b3240"/>
+    </linearGradient>
+    <!-- Rack face gradient -->
+    <linearGradient id="rackGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c313d"/>
+      <stop offset="1" stop-color="#191d26"/>
+    </linearGradient>
+    <!-- Cable glow -->
+    <linearGradient id="cableGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#00e5ff"/>
+      <stop offset="1" stop-color="#0066ff"/>
+    </linearGradient>
+    <!-- Radial glow for lights -->
+    <radialGradient id="ledGlow">
+      <stop offset="0" stop-color="#7dffb0" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#7dffb0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ledGlowRed">
+      <stop offset="0" stop-color="#ff6b6b" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ff6b6b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ledGlowBlue">
+      <stop offset="0" stop-color="#6bb8ff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#6bb8ff" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Speed lines blur -->
+    <linearGradient id="speedGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8fa3c0" stop-opacity="0"/>
+      <stop offset="1" stop-color="#8fa3c0" stop-opacity="0.55"/>
+    </linearGradient>
+    <!-- Pelican body gradient -->
+    <linearGradient id="birdGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#cfd6df"/>
+    </linearGradient>
+    <!-- Beak gradient -->
+    <linearGradient id="beakGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb84d"/>
+      <stop offset="1" stop-color="#e88a1a"/>
+    </linearGradient>
+    <!-- Pouch gradient -->
+    <linearGradient id="pouchGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffcf8a"/>
+      <stop offset="1" stop-color="#f09d3e"/>
+    </linearGradient>
+    <!-- Ceiling light glow -->
+    <radialGradient id="ceilingGlow">
+      <stop offset="0" stop-color="#bcd6ff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#bcd6ff" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Rack glow haze -->
+    <radialGradient id="rackHaze">
+      <stop offset="0" stop-color="#39e6ff" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#39e6ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- ================= BACKGROUND ================= -->
+  <rect x="0" y="0" width="1000" height="470" fill="url(#wallGrad)"/>
+  <rect x="0" y="470" width="1000" height="230" fill="url(#floorGrad)"/>
+
+  <!-- Floor tiles -->
+  <g stroke="#4a5262" stroke-width="1" opacity="0.5">
+    <line x1="0" y1="500" x2="1000" y2="500"/>
+    <line x1="0" y1="545" x2="1000" y2="545"/>
+    <line x1="0" y1="600" x2="1000" y2="600"/>
+    <line x1="0" y1="665" x2="1000" y2="665"/>
+    <line x1="150" y1="470" x2="60" y2="700"/>
+    <line x1="320" y1="470" x2="280" y2="700"/>
+    <line x1="500" y1="470" x2="500" y2="700"/>
+    <line x1="680" y1="470" x2="720" y2="700"/>
+    <line x1="850" y1="470" x2="940" y2="700"/>
+  </g>
+
+  <!-- Ceiling -->
+  <rect x="0" y="0" width="1000" height="60" fill="#10141c"/>
+  <g stroke="#232a38" stroke-width="2">
+    <line x1="80" y1="0" x2="80" y2="60"/>
+    <line x1="240" y1="0" x2="240" y2="60"/>
+    <line x1="400" y1="0" x2="400" y2="60"/>
+    <line x1="560" y1="0" x2="560" y2="60"/>
+    <line x1="720" y1="0" x2="720" y2="60"/>
+    <line x1="880" y1="0" x2="880" y2="60"/>
+  </g>
+
+  <!-- Ceiling lights with glow -->
+  <g>
+    <ellipse cx="200" cy="70" rx="140" ry="55" fill="url(#ceilingGlow)"/>
+    <rect x="150" y="28" width="100" height="10" rx="3" fill="#dfeaff"/>
+    <ellipse cx="560" cy="70" rx="140" ry="55" fill="url(#ceilingGlow)"/>
+    <rect x="510" y="28" width="100" height="10" rx="3" fill="#dfeaff"/>
+    <ellipse cx="860" cy="70" rx="120" ry="50" fill="url(#ceilingGlow)"/>
+    <rect x="815" y="28" width="90" height="10" rx="3" fill="#dfeaff"/>
+  </g>
+
+  <!-- Cable trays on ceiling -->
+  <g>
+    <path d="M 0 95 Q 250 80 500 95 T 1000 92" stroke="#39404f" stroke-width="10" fill="none"/>
+    <path d="M 0 95 Q 250 80 500 95 T 1000 92" stroke="#20242e" stroke-width="6" fill="none"/>
+    <path d="M 0 120 Q 300 105 600 118 T 1000 112" stroke="#39404f" stroke-width="8" fill="none" opacity="0.8"/>
+  </g>
+
+  <!-- ================= LEFT RACK (background) ================= -->
+  <g>
+    <ellipse cx="130" cy="475" rx="120" ry="30" fill="url(#rackHaze)"/>
+    <rect x="40" y="180" width="180" height="300" rx="6" fill="url(#rackGrad)" stroke="#0d1016" stroke-width="3"/>
+    <rect x="52" y="192" width="156" height="276" rx="3" fill="#12151d"/>
+    <!-- servers in left rack -->
+    <g>
+      <rect x="58" y="200" width="144" height="22" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <rect x="58" y="200" width="10" height="22" rx="2" fill="#2a3140"/>
+      <circle cx="188" cy="206" r="2.5" fill="#57e389"/>
+      <circle cx="195" cy="206" r="2.5" fill="#ffb020"/>
+      <rect x="75" y="209" width="70" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="58" y="228" width="144" height="22" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <rect x="58" y="228" width="10" height="22" rx="2" fill="#2a3140"/>
+      <circle cx="188" cy="234" r="2.5" fill="#57e389"/>
+      <rect x="75" y="237" width="70" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="58" y="256" width="144" height="22" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <rect x="58" y="256" width="10" height="22" rx="2" fill="#2a3140"/>
+      <circle cx="188" cy="262" r="2.5" fill="#ff5f5f"/>
+      <circle cx="195" cy="262" r="2.5" fill="#57e389"/>
+      <rect x="75" y="265" width="70" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="58" y="284" width="144" height="30" rx="2" fill="#181d27" stroke="#323a49" stroke-width="1"/>
+      <!-- vent circles -->
+      <circle cx="72" cy="292" r="2" fill="#0d1016"/><circle cx="82" cy="292" r="2" fill="#0d1016"/><circle cx="92" cy="292" r="2" fill="#0d1016"/>
+      <circle cx="72" cy="302" r="2" fill="#0d1016"/><circle cx="82" cy="302" r="2" fill="#0d1016"/><circle cx="92" cy="302" r="2" fill="#0d1016"/>
+      <circle cx="72" cy="308" r="2" fill="#0d1016"/><circle cx="82" cy="308" r="2" fill="#0d1016"/><circle cx="92" cy="308" r="2" fill="#0d1016"/>
+      <circle cx="180" cy="299" r="2.5" fill="#57e389"/>
+
+      <rect x="58" y="320" width="144" height="22" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <rect x="58" y="320" width="10" height="22" rx="2" fill="#2a3140"/>
+      <circle cx="188" cy="326" r="2.5" fill="#6bb8ff"/>
+      <rect x="75" y="329" width="70" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="58" y="348" width="144" height="22" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <rect x="58" y="348" width="10" height="22" rx="2" fill="#2a3140"/>
+      <circle cx="188" cy="354" r="2.5" fill="#57e389"/>
+      <rect x="75" y="357" width="70" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="58" y="376" width="144" height="22" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <rect x="58" y="376" width="10" height="22" rx="2" fill="#2a3140"/>
+      <circle cx="188" cy="382" r="2.5" fill="#ffb020"/>
+      <rect x="75" y="385" width="70" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="58" y="404" width="144" height="30" rx="2" fill="#181d27" stroke="#323a49" stroke-width="1"/>
+      <circle cx="72" cy="412" r="2" fill="#0d1016"/><circle cx="82" cy="412" r="2" fill="#0d1016"/><circle cx="92" cy="412" r="2" fill="#0d1016"/>
+      <circle cx="72" cy="422" r="2" fill="#0d1016"/><circle cx="82" cy="422" r="2" fill="#0d1016"/><circle cx="92" cy="422" r="2" fill="#0d1016"/>
+      <circle cx="180" cy="419" r="2.5" fill="#57e389"/>
+
+      <rect x="58" y="440" width="144" height="22" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <rect x="58" y="440" width="10" height="22" rx="2" fill="#2a3140"/>
+      <circle cx="188" cy="446" r="2.5" fill="#57e389"/>
+      <rect x="75" y="449" width="70" height="3" rx="1.5" fill="#0e1218"/>
+    </g>
+    <!-- glowing cables from left rack -->
+    <path d="M 220 470 C 260 500 240 560 300 590" stroke="url(#cableGrad)" stroke-width="4" fill="none" opacity="0.9"/>
+    <path d="M 220 460 C 280 480 300 540 360 560" stroke="url(#cableGrad)" stroke-width="3" fill="none" opacity="0.7"/>
+    <!-- rack base shadow -->
+    <ellipse cx="130" cy="484" rx="110" ry="12" fill="#0c0f14" opacity="0.55"/>
+  </g>
+
+  <!-- ================= RIGHT RACK (background) ================= -->
+  <g>
+    <ellipse cx="870" cy="475" rx="110" ry="28" fill="url(#rackHaze)"/>
+    <rect x="780" y="220" width="170" height="260" rx="6" fill="url(#rackGrad)" stroke="#0d1016" stroke-width="3"/>
+    <rect x="792" y="232" width="146" height="236" rx="3" fill="#12151d"/>
+    <g>
+      <rect x="798" y="240" width="134" height="20" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <circle cx="920" cy="250" r="2.5" fill="#57e389"/>
+      <rect x="812" y="248" width="60" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="798" y="266" width="134" height="20" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <circle cx="920" cy="276" r="2.5" fill="#ff5f5f"/>
+      <rect x="812" y="274" width="60" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="798" y="292" width="134" height="20" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <circle cx="920" cy="302" r="2.5" fill="#6bb8ff"/>
+      <rect x="812" y="300" width="60" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="798" y="318" width="134" height="26" rx="2" fill="#181d27" stroke="#323a49" stroke-width="1"/>
+      <circle cx="810" cy="326" r="2" fill="#0d1016"/><circle cx="818" cy="326" r="2" fill="#0d1016"/><circle cx="826" cy="326" r="2" fill="#0d1016"/>
+      <circle cx="810" cy="336" r="2" fill="#0d1016"/><circle cx="818" cy="336" r="2" fill="#0d1016"/><circle cx="826" cy="336" r="2" fill="#0d1016"/>
+      <circle cx="915" cy="331" r="2.5" fill="#57e389"/>
+
+      <rect x="798" y="350" width="134" height="20" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <circle cx="920" cy="360" r="2.5" fill="#ffb020"/>
+      <rect x="812" y="358" width="60" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="798" y="376" width="134" height="20" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <circle cx="920" cy="386" r="2.5" fill="#57e389"/>
+      <rect x="812" y="384" width="60" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="798" y="402" width="134" height="20" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <circle cx="920" cy="412" r="2.5" fill="#57e389"/>
+      <rect x="812" y="410" width="60" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="798" y="428" width="134" height="20" rx="2" fill="#1e242f" stroke="#323a49" stroke-width="1"/>
+      <circle cx="920" cy="438" r="2.5" fill="#ff5f5f"/>
+      <rect x="812" y="436" width="60" height="3" rx="1.5" fill="#0e1218"/>
+    </g>
+    <path d="M 780 480 C 740 520 760 570 700 600" stroke="url(#cableGrad)" stroke-width="3" fill="none" opacity="0.8"/>
+    <ellipse cx="865" cy="484" rx="100" ry="11" fill="#0c0f14" opacity="0.55"/>
+  </g>
+
+  <!-- Speed lines behind pelican (motion) -->
+  <g>
+    <rect x="60" y="330" width="170" height="6" rx="3" fill="url(#speedGrad)" transform="rotate(-4 145 333)"/>
+    <rect x="80" y="390" width="140" height="5" rx="2.5" fill="url(#speedGrad)" transform="rotate(-3 150 392)"/>
+    <rect x="55" y="450" width="190" height="6" rx="3" fill="url(#speedGrad)" transform="rotate(-5 150 453)"/>
+  </g>
+
+  <!-- ================= SERVER RACK ON PELICAN'S BACK ================= -->
+  <g transform="rotate(-8 430 300)">
+    <!-- glow around carried rack -->
+    <ellipse cx="430" cy="310" rx="110" ry="120" fill="url(#rackHaze)"/>
+    <!-- rack body -->
+    <rect x="360" y="230" width="150" height="165" rx="8" fill="url(#rackGrad)" stroke="#0d1016" stroke-width="3"/>
+    <rect x="370" y="240" width="130" height="145" rx="4" fill="#12151d"/>
+    <!-- rack side rails -->
+    <rect x="360" y="230" width="10" height="165" rx="4" fill="#3a4150"/>
+    <rect x="500" y="230" width="10" height="165" rx="4" fill="#3a4150"/>
+    <!-- rack ears (mounting brackets) -->
+    <rect x="352" y="238" width="10" height="20" rx="2" fill="#4a5262"/>
+    <rect x="352" y="366" width="10" height="20" rx="2" fill="#4a5262"/>
+    <circle cx="357" cy="244" r="1.8" fill="#181d27"/>
+    <circle cx="357" cy="252" r="1.8" fill="#181d27"/>
+    <circle cx="357" cy="372" r="1.8" fill="#181d27"/>
+    <circle cx="357" cy="380" r="1.8" fill="#181d27"/>
+
+    <!-- carried-rack servers -->
+    <g>
+      <rect x="376" y="246" width="118" height="17" rx="2" fill="#1e242f" stroke="#333b4a" stroke-width="1"/>
+      <circle cx="482" cy="254" r="2.2" fill="#57e389"/>
+      <rect x="388" y="253" width="55" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="376" y="267" width="118" height="17" rx="2" fill="#1e242f" stroke="#333b4a" stroke-width="1"/>
+      <circle cx="482" cy="275" r="2.2" fill="#ffb020"/>
+      <rect x="388" y="274" width="55" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="376" y="288" width="118" height="17" rx="2" fill="#1e242f" stroke="#333b4a" stroke-width="1"/>
+      <circle cx="482" cy="296" r="2.2" fill="#6bb8ff"/>
+      <rect x="388" y="295" width="55" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="376" y="309" width="118" height="22" rx="2" fill="#181d27" stroke="#333b4a" stroke-width="1"/>
+      <circle cx="388" cy="316" r="1.8" fill="#0d1016"/><circle cx="395" cy="316" r="1.8" fill="#0d1016"/><circle cx="402" cy="316" r="1.8" fill="#0d1016"/>
+      <circle cx="388" cy="324" r="1.8" fill="#0d1016"/><circle cx="395" cy="324" r="1.8" fill="#0d1016"/><circle cx="402" cy="324" r="1.8" fill="#0d1016"/>
+      <circle cx="478" cy="320" r="2.2" fill="#57e389"/>
+
+      <rect x="376" y="335" width="118" height="17" rx="2" fill="#1e242f" stroke="#333b4a" stroke-width="1"/>
+      <circle cx="482" cy="343" r="2.2" fill="#ff5f5f"/>
+      <rect x="388" y="342" width="55" height="3" rx="1.5" fill="#0e1218"/>
+
+      <rect x="376" y="356" width="118" height="17" rx="2" fill="#1e242f" stroke="#333b4a" stroke-width="1"/>
+      <circle cx="482" cy="364" r="2.2" fill="#57e389"/>
+      <rect x="388" y="363" width="55" height="3" rx="1.5" fill="#0e1218"/>
+    </g>
+    <!-- little ethernet cables hanging out of carried rack -->
+    <path d="M 505 330 C 530 340 540 370 530 400" stroke="#00d0ff" stroke-width="3" fill="none"/>
+    <path d="M 505 345 C 535 350 545 380 538 405" stroke="#57e389" stroke-width="2.5" fill="none" opacity="0.85"/>
+    <!-- strap over rack -->
+    <path d="M 380 232 C 430 210 470 210 495 232" stroke="#c2542a" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M 380 232 C 430 210 470 210 495 232" stroke="#e8703d" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- ================= PELICAN ================= -->
+  <g>
+    <!-- Tail feathers -->
+    <path d="M 355 330 C 320 310 300 320 285 305 C 305 340 335 352 360 350 Z" fill="#dfe4ea" stroke="#9aa3b0" stroke-width="2"/>
+    <path d="M 358 342 C 325 340 305 355 288 350 C 315 372 345 372 365 360 Z" fill="#eef1f5" stroke="#9aa3b0" stroke-width="2"/>
+
+    <!-- Far leg (behind body, on pedal up) -->
+    <g>
+      <path d="M 470 400 C 500 430 510 455 528 468" stroke="#e8a33d" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <path d="M 470 400 C 500 430 510 455 528 468" stroke="#ffbe55" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <!-- far foot on pedal -->
+      <path d="M 522 462 C 540 458 552 460 558 470 C 548 474 534 474 522 470 Z" fill="#e8942a" stroke="#b06e1a" stroke-width="1.5"/>
+    </g>
+
+    <!-- Body -->
+    <path d="M 355 340
+             C 360 295 400 270 445 272
+             C 495 274 525 305 530 350
+             C 534 390 515 425 470 435
+             C 430 443 390 430 370 400
+             C 358 383 352 362 355 340 Z"
+          fill="url(#birdGrad)" stroke="#8f98a6" stroke-width="2.5"/>
+
+    <!-- Wing (folded, pumping down) -->
+    <path d="M 415 305
+             C 455 290 505 300 528 330
+             C 545 352 540 385 515 400
+             C 495 412 465 410 448 395
+             C 470 388 485 372 488 352
+             C 490 336 478 322 458 318
+             C 443 315 428 310 415 305 Z"
+          fill="#e6eaef" stroke="#8f98a6" stroke-width="2.5"/>
+    <path d="M 445 315 C 480 312 505 325 515 348 C 520 362 516 378 502 388" fill="none" stroke="#b9c1cc" stroke-width="2"/>
+    <path d="M 440 328 C 470 328 492 340 500 360" fill="none" stroke="#b9c1cc" stroke-width="2"/>
+
+    <!-- Near leg (pedaling down) -->
+    <g>
+      <path d="M 480 420 C 510 440 535 462 552 502" stroke="#e8a33d" stroke-width="11" fill="none" stroke-linecap="round"/>
+      <path d="M 480 420 C 510 440 535 462 552 502" stroke="#ffc25c" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+      <!-- webbed foot on lower pedal -->
+      <path d="M 545 496 C 565 492 578 494 585 505 C 573 510 556 510 544 505 Z" fill="#ff9d2e" stroke="#b06e1a" stroke-width="1.5"/>
+      <path d="M 552 502 L 578 506 M 556 506 L 576 509" stroke="#b06e1a" stroke-width="1" opacity="0.6"/>
+    </g>
+
+    <!-- Neck (long, S-curve) -->
+    <path d="M 460 290
+             C 470 250 480 215 505 190
+             C 520 175 540 168 555 175
+             C 568 181 572 196 565 208
+             C 552 232 540 262 532 295
+             C 527 316 520 330 508 335
+             C 495 340 470 330 460 290 Z"
+          fill="url(#birdGrad)" stroke="#8f98a6" stroke-width="2.5"/>
+
+    <!-- Head -->
+    <g>
+      <ellipse cx="572" cy="170" rx="42" ry="34" fill="url(#birdGrad)" stroke="#8f98a6" stroke-width="2.5"/>
+      <!-- Head crest whisp -->
+      <path d="M 585 142 C 595 132 608 130 618 136 C 606 138 596 144 590 150 Z" fill="#eef1f5" stroke="#9aa3b0" stroke-width="1.5"/>
+
+      <!-- Eye -->
+      <circle cx="590" cy="160" r="7" fill="#ffffff" stroke="#7c8593" stroke-width="1"/>
+      <circle cx="592" cy="161" r="3.8" fill="#1b1f27"/>
+      <circle cx="593.5" cy="159.5" r="1.2" fill="#ffffff"/>
+      <!-- determined brow -->
+      <path d="M 580 148 C 588 144 598 144 604 148" fill="none" stroke="#7c8593" stroke-width="3" stroke-linecap="round"/>
+
+      <!-- Pouch under beak (full of fish!) -->
+      <path d="M 596 190
+               C 592 214 602 232 622 236
+               C 640 239 652 228 654 210
+               C 655 198 650 190 644 186 Z"
+            fill="url(#pouchGrad)" stroke="#c87f28" stroke-width="2"/>
+      <!-- fish tails poking out -->
+      <path d="M 628 226 L 620 214 L 636 218 Z" fill="#7fb8d8" stroke="#5a90b0" stroke-width="1"/>
+      <path d="M 640 220 L 636 208 L 648 214 Z" fill="#8fc6e2" stroke="#5a90b0" stroke-width="1"/>
+
+      <!-- Beak: long upper mandible -->
+      <path d="M 604 158
+               C 640 158 690 168 738 180
+               C 748 183 750 188 744 191
+               C 700 200 650 202 608 196
+               C 598 194 596 168 604 158 Z"
+            fill="url(#beakGrad)" stroke="#b06e1a" stroke-width="2"/>
+      <!-- beak ridge line -->
+      <path d="M 610 165 C 650 168 700 176 735 184" fill="none" stroke="#ffe0a8" stroke-width="2" opacity="0.8"/>
+      <!-- beak tip hook -->
+      <path d="M 738 180 C 746 182 748 190 742 194 C 740 190 738 186 736 184 Z" fill="#d97a10" stroke="#b06e1a" stroke-width="1.5"/>
+      <!-- nostril -->
+      <ellipse cx="630" cy="168" rx="4" ry="1.8" fill="#b06e1a" opacity="0.7"/>
+    </g>
+
+    <!-- Near arm/wing tip reaching to handlebar -->
+    <path d="M 500 330
+             C 525 345 548 360 570 372
+             C 578 376 578 384 570 385
+             C 545 386 515 372 498 352
+             C 494 346 495 335 500 330 Z"
+          fill="#eef1f5" stroke="#8f98a6" stroke-width="2.2"/>
+    <!-- wing tip feathers -->
+    <path d="M 560 372 L 575 384 M 568 368 L 580 382" stroke="#b9c1cc" stroke-width="1.5"/>
+  </g>
+
+  <!-- ================= BICYCLE ================= -->
+  <g>
+    <!-- Frame (behind wheel overlap handled by order) -->
+    <!-- rear wheel -->
+    <g>
+      <circle cx="440" cy="545" r="62" fill="none" stroke="#2b3140" stroke-width="7"/>
+      <circle cx="440" cy="545" r="58" fill="none" stroke="#464f60" stroke-width="1.5" stroke-dasharray="4 6"/>
+      <!-- spokes -->
+      <g stroke="#7a8595" stroke-width="1.3">
+        <line x1="440" y1="485" x2="440" y2="605"/>
+        <line x1="380" y1="545" x2="500" y2="545"/>
+        <line x1="396" y1="501" x2="484" y2="589"/>
+        <line x1="484" y1="501" x2="396" y2="589"/>
+        <line x1="408" y1="493" x2="472" y2="597"/>
+        <line x1="472" y1="493" x2="408" y2="597"/>
+      </g>
+      <circle cx="440" cy="545" r="9" fill="#39404f" stroke="#59637a" stroke-width="2"/>
+      <circle cx="440" cy="545" r="3" fill="#8f98a6"/>
+    </g>
+
+    <!-- front wheel -->
+    <g>
+      <circle cx="640" cy="548" r="62" fill="none" stroke="#2b3140" stroke-width="7"/>
+      <circle cx="640" cy="548" r="58" fill="none" stroke="#464f60" stroke-width="1.5" stroke-dasharray="4 6"/>
+      <g stroke="#7a8595" stroke-width="1.3">
+        <line x1="640" y1="488" x2="640" y2="608"/>
+        <line x1="580" y1="548" x2="700" y2="548"/>
+        <line x1="596" y1="504" x2="684" y2="592"/>
+        <line x1="684" y1="504" x2="596" y2="592"/>
+        <line x1="608" y1="496" x2="672" y2="600"/>
+        <line x1="672" y1="496" x2="608" y2="600"/>
+      </g>
+      <circle cx="640" cy="548" r="9" fill="#39404f" stroke="#59637a" stroke-width="2"/>
+      <circle cx="640" cy="548" r="3" fill="#8f98a6"/>
+    </g>
+
+    <!-- Frame tubes -->
+    <g stroke="#c2542a" stroke-width="9" fill="none" stroke-linecap="round">
+      <!-- down tube: head tube to bottom bracket -->
+      <line x1="628" y1="470" x2="528" y2="545"/>
+      <!-- seat tube -->
+      <line x1="528" y1="545" x2="498" y2="440"/>
+      <!-- top tube -->
+      <line x1="505" y1="445" x2="624" y2="468"/>
+      <!-- seat stays -->
+      <line x1="500" y1="448" x2="440" y2="545"/>
+      <!-- chain stays -->
+      <line x1="528" y1="545" x2="440" y2="545"/>
+      <!-- fork -->
+      <line x1="630" y1="468" x2="640" y2="548"/>
+    </g>
+    <g stroke="#e8703d" stroke-width="3.5" fill="none" stroke-linecap="round">
+      <line x1="628" y1="470" x2="528" y2="545"/>
+      <line x1="528" y1="545" x2="498" y2="440"/>
+      <line x1="505" y1="445" x2="624" y2="468"/>
+      <line x1="500" y1="448" x2="440" y2="545"/>
+      <line x1="528" y1="545" x2="440" y2="545"/>
+      <line x1="630" y1="468" x2="640" y2="548"/>
+    </g>
+
+    <!-- chainring + chain -->
+    <circle cx="528" cy="545" r="17" fill="none" stroke="#59637a" stroke-width="4"/>
+    <circle cx="528" cy="545" r="4" fill="#59637a"/>
+    <path d="M 528 528 L 440 536 M 528 562 L 440 554" stroke="#6b7689" stroke-width="2.5" fill="none"/>
+    <circle cx="440" cy="545" r="8" fill="none" stroke="#6b7689" stroke-width="2"/>
+
+    <!-- Handlebars -->
+    <g stroke="#39404f" stroke-width="7" fill="none" stroke-linecap="round">
+      <line x1="628" y1="470" x2="618" y2="425"/>
+      <path d="M 618 425 C 616 412 630 405 645 408"/>
+    </g>
+    <path d="M 618 425 C 616 412 630 405 645 408" stroke="#59637a" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+    <!-- Seat -->
+    <path d="M 486 432 C 498 426 514 426 522 432 C 514 438 496 440 486 436 Z" fill="#1b1f27" stroke="#39404f" stroke-width="2"/>
+    <line x1="498" y1="440" x2="498" y2="424" stroke="#39404f" stroke-width="5"/>
+
+    <!-- Pedals + cranks -->
+    <g>
+      <line x1="528" y1="545" x2="560" y2="508" stroke="#59637a" stroke-width="5"/>
+      <line x1="528" y1="545" x2="570" y2="507" stroke="#8f98a6" stroke-width="2"/>
+      <rect x="552" y="500" width="30" height="9" rx="3" fill="#1b1f27" stroke="#59637a" stroke-width="1.5" transform="rotate(-3 567 504)"/>
+
+      <line x1="528" y1="545" x2="494" y2="580" stroke="#59637a" stroke-width="5" opacity="0.85"/>
+      <rect x="478" y="575" width="30" height="9" rx="3" fill="#1b1f27" stroke="#59637a" stroke-width="1.5" transform="rotate(-3 493 579)"/>
+    </g>
+
+    <!-- Small delivery basket on front (carrying a blinking switch) -->
+    <g>
+      <path d="M 640 448 L 690 448 L 684 478 L 648 478 Z" fill="#b98a4f" stroke="#8a6535" stroke-width="2"/>
+      <path d="M 644 456 L 686 456 M 646 464 L 684 464 M 648 472 L 682 472" stroke="#8a6535" stroke-width="1.5"/>
+      <!-- little network switch in basket -->
+      <rect x="650" y="438" width="34" height="12" rx="2" fill="#2c313d" stroke="#4a5262" stroke-width="1"/>
+      <circle cx="658" cy="444" r="1.8" fill="#57e389"/>
+      <circle cx="664" cy="444" r="1.8" fill="#ffb020"/>
+      <circle cx="670" cy="444" r="1.8" fill="#ff5f5f"/>
+      <circle cx="676" cy="444" r="1.8" fill="#57e389"/>
+    </g>
+  </g>
+
+  <!-- ================= FOREGROUND FLOOR DETAILS ================= -->
+  <!-- shadow under bike -->
+  <ellipse cx="540" cy="618" rx="180" ry="16" fill="#0c0f14" opacity="0.5"/>
+
+  <!-- cable running across floor in foreground -->
+  <path d="M 0 640 C 200 620 380 665 560 650 C 720 638 860 660 1000 630" stroke="#1b6fa8" stroke-width="6" fill="none" opacity="0.85"/>
+  <path d="M 0 640 C 200 620 380 665 560 650 C 720 638 860 660 1000 630" stroke="#3db8ef" stroke-width="2" fill="none" opacity="0.7"/>
+  <path d="M 0 668 C 250 650 500 690 750 670 C 850 662 930 672 1000 660" stroke="#a8551b" stroke-width="5" fill="none" opacity="0.7"/>
+
+  <!-- Warning sign on floor -->
+  <g transform="rotate(8 130 620)">
+    <rect x="105" y="598" width="50" height="36" rx="4" fill="#ffb020" stroke="#8a6510" stroke-width="2"/>
+    <text x="130" y="622" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#231a00">!</text>
+  </g>
+
+  <!-- Floating motion/heat shimmer puffs behind wheels -->
+  <g fill="#8fa3c0" opacity="0.35">
+    <ellipse cx="355" cy="560" rx="14" ry="7"/>
+    <ellipse cx="330" cy="580" rx="10" ry="5"/>
+    <ellipse cx="310" cy="545" rx="8" ry="4"/>
+  </g>
+
+  <!-- Status readout label top-right -->
+  <g font-family="monospace" fill="#57e389" font-size="13">
+    <text x="640" y="120">rack_transfer.exe — IN PROGRESS</text>
+    <text x="640" y="140" opacity="0.75">payload: 1× pelican-grade server</text>
+    <text x="640" y="158" opacity="0.75">latency: 12ms · pedals: 94 RPM</text>
+  </g>
+</svg>
+</body>
+</html>

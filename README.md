@@ -6,7 +6,7 @@
 
 **Use the public template:** [GLM-5.3-Flash on RunPod](https://console.runpod.io/hub/template/3x2zuskhxz?ref=nqca85x5).
 Deploy with **2× RTX PRO 6000** (GPU count 2) and create the RunPod secret `TENSORFOLD_API_KEY` first; see
-[runpod-template.md](runpod-template.md).
+[runpod-template.md](runpod-template.md). How it does in a chat: [manual test](results/manual-chat-2026-12-21/README.md).
 
 > [!WARNING]
 > **Experimental, v0.1.1** ([CHANGELOG](CHANGELOG.md)). Image `ghcr.io/awolf81/runpod-glm-v53-flash:v0.1.1`: Mia's
@@ -536,6 +536,14 @@ Patch [0099](patches/engine-extra/README.md), image `g9e517ee`, one pod, `PREFIX
   end to end; run 1 took 137 s, most of it OpenCode's first start on a fresh pod.
 - `TF_EXL3_DOWN_SK=2` is now the entrypoint default. Next: the down's tile and grid and the expert epilogues
   ([docs/step-plan.md](docs/step-plan.md)).
+
+### Manual chat test (2026-12-21)
+
+Five hand-picked prompts on a pod from the public template, through Open WebUI, thinking at `high`:
+[results/manual-chat-2026-12-21](results/manual-chat-2026-12-21/README.md). Maths with a proof: correct (12.4K
+tokens, 60 s). Poem without the letter "e": one "e" slipped in. A Snake game in one HTML file: correct, every
+requirement met ([code](results/manual-chat-2026-12-21/snake.html); save it and open it in a browser). A cost estimate: right maths on an unstated
+reading of the price. A pelican in a data centre: a good scene in 48 s, though the pelican floats above its bike.
 
 ### Pelicans
 
