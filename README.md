@@ -544,8 +544,11 @@ llama.cpp, UD-Q2_K_XL):
 | <img src="docs/pelican-glm53-xhigh-1.svg" width="260"> | <img src="docs/pelican-glm53-xhigh-2.svg" width="260"> | <img src="docs/pelican-deepseek-v41-flash-1214-effort100.svg" width="260"> |
 
 At the same amount of thinking, GLM-5.3-Flash draws its pelican about 3.6 times as fast and for about a quarter of
-the cost. Run 2 is the clearer of the two (the pelican carries an RTX 4090 card, the bike is faint); run 1 is a
-night scene where bike and bird are hard to read. DeepSeek's bike is the most complete of the three.
+the cost, and both of its pelicans are very good: a white pelican on a red diamond-frame bike with spoked wheels and
+a chain, legs on the pedals, an RTX 4090 strapped to its back. Run 1 has the more detail (a night scene with moon,
+glowing card with spinning fans, rim light, speed lines); its SVG has a `viewBox` but no `width`/`height`, and some
+speed lines and road marks lie outside the viewBox, so opened on its own in a browser it fills the window and shows
+them past the picture's edges. Run 2 is a clean daylight scene that stays inside its box.
 
 ## Test plan
 
