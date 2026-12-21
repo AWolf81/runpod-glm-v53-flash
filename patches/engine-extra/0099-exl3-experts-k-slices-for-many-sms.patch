@@ -1,0 +1,54 @@
+From c3c4f6010c7eb355ef6f1341463e63b539cc2863 Mon Sep 17 00:00:00 2001
+From: AWolf81 <AWolf81@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 12:09:53 +0100
+Subject: [PATCH] exl3 experts: TF_EXL3_DOWN_SK and TF_EXL3_GATEUP_SK=8, K
+ slices for cards with many SMs
+
+The routed experts' K slices are fixed for GB10 (48 SMs): gate/up 4, down 1 (the fused down). On a 188-SM card a
+one-row down launches 256 blocks of 128 threads, one or two a SM, and reads its trellis at about 40 % of the
+memory bandwidth (Nsight Systems on 2x RTX PRO 6000 Server Edition: 23.6 us a layer against a 9.4 us floor).
+
+TF_EXL3_DOWN_SK=2, 4 or 8 splits the down's K: the unfused grouped kernel writes the slices' partials and
+tf_exl3_down_slots_strided sums them (both already take sk). TF_EXL3_GATEUP_SK=8 gives gate/up 8 slices below
+9 rows (1, 2 and 4 keep their meaning). Both are read once a process inside plan(), which also sizes the scratch,
+so every caller sees the same count. Unset: the plan and the kernels are unchanged. With slices the fp32 sums run
+in another order, so the bits may change; check with NLL.
+---
+ zig/src/cuda/exl3_experts.zig | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+diff --git a/zig/src/cuda/exl3_experts.zig b/zig/src/cuda/exl3_experts.zig
+index 4b50e43a2c..4908e6474b 100644
+--- a/zig/src/cuda/exl3_experts.zig
++++ b/zig/src/cuda/exl3_experts.zig
+@@ -43,8 +43,27 @@ pub const Layer = struct {
+     alpha: f32 = 0, // SwiGLU-OAI's sigmoid scale (act_mode 2)
+ };
+ 
++/// TF_EXL3_DOWN_SK (1, 2, 4 or 8; default 1: the fused down) and TF_EXL3_GATEUP_SK=8: K slices past the GB10-tuned
++/// defaults, for cards with many more SMs (a one-row down on 188 SMs launches 256 blocks of 128 threads unsplit). Read
++/// once a process; plan() sizes the scratch too, so every caller sees the same slice count. 0: not set.
++var sk_env_read = false;
++var down_sk_env: usize = 0;
++var gateup_sk8_env = false;
++fn skEnv() void {
++    if (sk_env_read) return;
++    if (std.c.getenv("TF_EXL3_DOWN_SK")) |raw| {
++        const v = std.fmt.parseInt(usize, std.mem.span(raw), 10) catch 0;
++        if (v == 1 or v == 2 or v == 4 or v == 8) down_sk_env = v;
++    }
++    if (std.c.getenv("TF_EXL3_GATEUP_SK")) |raw| gateup_sk8_env = std.mem.eql(u8, std.mem.span(raw), "8");
++    sk_env_read = true;
++}
++
+ /// What one projection launches (experts.py default_config): the 8-tile 4-warp K splits, shape-fixed; n % 128 required.
+ pub fn plan(k: usize, n: usize, gateup: bool) !u32 {
++    skEnv();
++    const want: usize = if (gateup) (if (gateup_sk8_env) 8 else 0) else down_sk_env;
++    if (want != 0 and k % (16 * want * 4) == 0 and n % 128 == 0) return @intCast(want);
+     const cands = [_]usize{ if (gateup) 4 else 1, 2, 1 };
+     for (cands) |sk| {
+         if (k % (16 * sk * 4) == 0 and n % 128 == 0) return @intCast(sk);
+-- 
+2.48.1
+

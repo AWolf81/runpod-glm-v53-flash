@@ -452,19 +452,25 @@ than the defaults by the 0.1 ms that would make it a default:
 | `TF_EXL3_GATEUP_SK=1` | 9.76 | 9.57 | identical |
 | `TF_GLM_L2PF=1` | 10.34 | 10.43 | identical |
 
-**Kernel profile** (Nsight Systems, one 128-token request, rank 0, `results/sw-nsys/`): 8.97 ms a token, of which the
-GPU is busy 8.44 and idle 0.53. Kernels in the decode graph overlap (up to 8 at once), so each moment is split evenly
-among the kernels running then (`r0_share.json`):
+**Kernel profile** (Nsight Systems, one 128-token request, rank 0, `results/sw-nsys/`): 8.97 ms and 1,310 kernels a
+token. The engine chains its kernels with dependent launches (PDL): each starts early and waits for the one before,
+and that wait counts as its duration. So each kernel is charged the time from the previous kernel's end to its own
+end (`r0_completion.json`; an even split of overlapping kernels, `r0_share.json`, overstates the waiting ones). The
+floor is the weight bytes a token reads on one rank at the card's 1.79 TB/s (shapes from the checkpoint):
 
-| Part of a token | ms |
-|---|---:|
-| Routed experts (EXL3 grouped gate/up and down, shared-expert combine, SwiGLU) | 3.06 |
-| Dense q8 matmuls (`glm_mm8_16`, about 270 launches a token, + `glm_mm_reduce`) | 2.87 |
-| KDA | 0.76 |
-| P2P gather | 0.57 |
-| MLA | 0.41 |
-| Hyper-connections | 0.36 |
-| Router and top-k | 0.35 |
+| Part of a token | ms | Kernels | Floor | Of peak |
+|---|---:|---:|---:|---:|
+| Dense q8 matmuls + reduces (`glm_mm8_16`, `glm_mm_reduce`) | 3.17 | 435 | 2.37 (3.9 GB + LM head) | ~75 % |
+| Routed experts (EXL3 grouped gate/up, down, epilogues) | 2.63 | 297 | 1.18 (2.12 GB) | **45 %** |
+| Hyper-connections | 0.99 | 182 | | |
+| P2P gather | 0.69 | 94 | | |
+| Router and top-k | 0.57 | 96 | | |
+| MLA | 0.46 | 77 | | |
+| KDA (the recurrence; its projections are dense matmuls) | 0.33 | 103 | | |
+
+The big dense matmuls already read at 1.45-1.6 TB/s (81-89 %). The routed experts' down projection is the weakest:
+23.6 µs a layer against a 9.4 µs floor, because it launches 256 blocks of 128 threads (tuned for GB10's 48 SMs) on
+188 SMs. Patch [0099](patches/engine-extra/README.md) adds switches to split it.
 
 **With MTP** (`results/sw-mtp/`): standard prompts 227.0 tok/s overall (MT-Bench 209.2, HumanEval 474.5), as on
 2026-12-20. Story prompt at 1-4 streams: 160 / 221 / 260 / 283 tok/s. The 56 standard prompts through 2 / 3 / 4

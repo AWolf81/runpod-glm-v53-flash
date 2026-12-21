@@ -66,15 +66,38 @@ Raw: `results/sw-*`; summary in the README ("Phase 0").
 - Base 8.86 ms (8.68 on 2026-12-20's pod: the same within pod-to-pod spread). **No decode switch gains** the 0.1 ms
   needed (best `TF_EXL3_GATEUP_SK=2/4`, 0.03 ms, noise); `TF_GLM_L2PF=1` +1.5 ms, `GATEUP_SK=1` +0.9 ms. The 0-0.5 ms
   hoped for from switches is 0: the rest must come from kernel work.
-- Nsight Systems (`results/sw-nsys/r0_share.json`, time split among overlapping kernels): routed experts 3.06 ms,
-  dense q8 matmuls 2.87 (`glm_mm8_16` ~270 launches a token, avg ~35 µs, + `glm_mm_reduce`), KDA 0.76, P2P gather
-  0.57, MLA 0.41, hyper-connections 0.36, router 0.35; idle 0.53.
-- The dense matmuls were hidden inside the `TF_GLM_PROF` buckets (kda, mla, router) before. They are the second
-  target, as large as the experts.
+- Nsight Systems, 1,310 kernels a token. The kernels are chained by PDL (each starts early and waits), so a kernel's
+  duration includes its wait; time is charged from the previous kernel's end to its own (`r0_completion.json`):
+  dense q8 matmuls + reduces 3.17 ms (435 kernels), routed experts 2.63 (297), hyper-connections 0.99 (182), P2P
+  gather 0.69, router 0.57, MLA 0.46, KDA recurrence 0.33. (A first, even split, `r0_share.json`, overstated the
+  waiting kernels.)
+- Against the bandwidth floor (weight bytes a token per rank from the checkpoint's shapes, at 1.79 TB/s): dense
+  3.9 GB + LM head = 2.37 ms floor, the big matmuls already at 81-89 % of peak; routed experts 2.12 GB = **1.18 ms
+  floor against 2.63 ms (45 %)**. Per layer: gate/up 27.2 µs (floor 18.8), down 23.6 µs (floor 9.4).
+- The down's grid: 256 blocks of 128 threads (32 column tiles x 8 experts, K unsplit, fused epilogue), sized for
+  GB10's 48 SMs; on 188 SMs that is 1-2 blocks a SM, too few loads in flight. The dense side's `split_target = 192`
+  is GB10's too, but its big shapes already reach 81-89 %.
 
-Order of the next phases, by size: (1) routed experts, (1b) the dense `glm_mm8_16` split-K path: tile and split
-counts for 188 SMs, the reduce folded into the next kernel, fewer launches, (2) exchanges, idle gaps (0.53 ms) and
-launch overhead, (3) KDA. Note: `DENSE=q6` is 0.13 ms faster but costs 0.59 % NLL (2026-12-20), so not a free win.
+Revised order: (1) routed experts: K slices for 188 SMs (patch 0099, switches, next pod), then the down's tile and
+grid, the epilogues (about 10 µs a layer in 5 small kernels); (2) dense: the 164 separate `glm_mm_reduce` launches a
+token (0.25 ms) folded into their consumers; (3) hyper-connections (0.99 ms in 182 kernels), exchanges; (4) KDA/MLA.
+Note: `DENSE=q6` is 0.13 ms faster but costs 0.59 % NLL (2026-12-20), so not a free win.
+
+## Phase 1 run (prepared 2026-12-21)
+
+Needs the image with patch 0099 (built by CI on push). One pod, about 1.5 h (~$8):
+
+```bash
+set -a; . ./.env; set +a
+# pod from the template with --image <the 0099 image> and DRAFTER=none, the sweep's base env, then:
+POD_ID=<id> IMG=<image> PREFIX=s1 SKIP_FIRST_UPDATE=1 PASSES="base dsk2 dsk4 dsk8 gsk8 dsk4gsk8 pelican" scripts/exp_sweep.sh
+```
+
+A switch that gains 0.1 ms or more with NLL unchanged (within the 0.0x % that fp32 order gives) becomes an
+entrypoint default; then `nsys` once more with it. The `pelican` pass (last) sets `DRAFTER=mtp MAX_TOKENS=131072`
+and draws Axel's pelican twice at the highest effort (thinking on, `xhigh`, the checkpoint's "Reasoning Effort: Max")
+to set beside DeepSeek-V4.1-Flash + DSpark at effort 100 (`runpod-deepseek-v41-flash`: 68,205 tokens, 20.5 min, 55.4
+tok/s, $1.86). Then the OpenCode test with the fixed config (`POD_LOCAL=1` on the pod, see above).
 
 ## Local kernel work (for phases 1-3)
 

@@ -10,3 +10,8 @@ The build copies these after Mia's patches (`ENGINE_PATCHES_REPO`), so they appl
   of NCCL. A port of the RTX recipe's old patch 0034 (MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold, on
   TensorFold `f350cd3e`, Apache-2.0), which measured 3.3 µs a gather against NCCL's 6-10 µs. `TF_GLM_P2P_GATHER=0`
   keeps NCCL.
+- `0099-exl3-experts-k-slices-for-many-sms.patch` (not measured yet): `TF_EXL3_DOWN_SK=2|4|8` splits the routed
+  experts' down projection over K (the unfused grouped kernel plus the existing slice sum) and `TF_EXL3_GATEUP_SK=8`
+  gives gate/up 8 slices below 9 rows. The defaults (gate/up 4, down 1 fused) were tuned on GB10's 48 SMs; on 188
+  SMs a one-row down launches 256 blocks of 128 threads and reads at about 40 % of the bandwidth. Unset, nothing
+  changes; with slices the fp32 sums run in another order (check NLL).

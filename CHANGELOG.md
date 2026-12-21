@@ -55,3 +55,9 @@
 - `scripts/bench.py --standard-streams 2 3 4`: the standard prompts through several workers at once.
 - `scripts/opencode_test.sh`: bash rules in the right order (OpenCode applies the last match), no subagents, no
   Claude Code files or external skills, stdin closed, `POD_LOCAL=1` to run on the pod.
+- Kernel profile re-read with PDL in mind (`results/sw-nsys/r0_completion.json`) and set against the bandwidth floor
+  from the checkpoint's shapes: routed experts at 45 % of peak (down projection 40 %), dense matmuls ~75-89 %.
+- Patch 0099: `TF_EXL3_DOWN_SK=2|4|8` and `TF_EXL3_GATEUP_SK=8`, K slices for the routed experts on 188 SMs (off by
+  default, to be measured). `scripts/exp_sweep.sh`: `PREFIX` for result labels, passes `dsk2/4/8`, `gsk8`,
+  `dsk4gsk8` and `pelican` (thinking on at `xhigh`, MTP, 128K replies, two runs, for the comparison with
+  DeepSeek-V4.1-Flash + DSpark); `DRAFTER` and `MAX_TOKENS` set per pass.
