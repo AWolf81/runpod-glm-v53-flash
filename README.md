@@ -542,8 +542,11 @@ Patch [0099](patches/engine-extra/README.md), image `g9e517ee`, one pod, `PREFIX
 Five hand-picked prompts on a pod from the public template, through Open WebUI, thinking at `high`:
 [results/manual-chat-2026-12-21](results/manual-chat-2026-12-21/README.md). Maths with a proof: correct (12.4K
 tokens, 60 s). Poem without the letter "e": one "e" slipped in. A Snake game in one HTML file: correct, every
-requirement met ([play it on CodeSandbox](https://codesandbox.io/embed/w9lyck?view=editor+%2B+preview&module=%2Findex.html), [code](results/manual-chat-2026-12-21/snake.html)). A cost estimate: right maths on an unstated
-reading of the price. A pelican in a data centre: a good scene in 48 s, though the pelican floats above its bike.
+requirement met ([code](results/manual-chat-2026-12-21/snake.html), playable below). A cost estimate: right maths on an
+unstated reading of the price. A pelican in a data centre: a good scene in 48 s, though the pelican floats above its
+bike.
+
+[![Edit flamboyant-frost](https://codesandbox.io/static/img/play-codesandbox.svg)](https://codesandbox.io/p/sandbox/brave-bird-w9lyck)
 
 ### Pelicans
 
