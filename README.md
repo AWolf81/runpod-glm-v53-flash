@@ -16,9 +16,12 @@ Deploy with **2× RTX PRO 6000** (GPU count 2) and create the RunPod secret `TEN
 
 Runs [Mia's AI Lab recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold)
 for GLM-5.3-Flash (TensorFold engine, EXL3 4bpw, TP=2) on a rented 2× RTX PRO 6000 pod and serves
-an OpenAI-compatible API with an API key. Mia reports 245.5 tok/s single-stream decode with both
-cards capped at 400 W; this repo measures what RunPod hardware gets, and what it costs per result,
-with the same tests as [runpod-deepseek-v41-flash](https://github.com/AWolf81/runpod-deepseek-v41-flash).
+an OpenAI-compatible API with an API key. This repo measures what RunPod hardware gets, and what it
+costs per result, with the same tests as [runpod-deepseek-v41-flash](https://github.com/AWolf81/runpod-deepseek-v41-flash).
+
+**Against Mia's published numbers** ([details](#against-mias-published-table)): prefill is 13-66 % faster,
+decode in use is ahead (prose +11-13 %, code +56 %), and only the plain engine step is still slower (8.51 ms
+against 7.05 ms, which she measured on an older engine).
 
 ## How it fits together
 
@@ -178,7 +181,37 @@ Cost per result at $5.38/hr:
 
 ### Against Mia's published table
 
-Mia's numbers are copied from [her README](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold#performance)
+#### Where we stand (2026-12-22)
+
+Current image: Mia's 1210 patch stack, P2P gather (0098), `TF_EXL3_DOWN_SK=2` (0099), `HEAD=q8`, MTP drafter.
+Mia's numbers are from [her README](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold#performance)
+and her `docs/handoff.md` (both cards capped at 400 W).
+
+| Metric | Mia | Ours | Result |
+|---|---:|---:|---|
+| Prefill 4K | 5,943 tok/s | 6,727 tok/s | **+13 %** |
+| Prefill 16K | 6,006 tok/s | 9,245 tok/s | **+54 %** |
+| Prefill 64K | 5,962 tok/s | 9,787 tok/s ¹ | **+64 %** |
+| Prefill 128K | 5,788 tok/s | 9,594 tok/s ¹ | **+66 %** |
+| Decode, prose (MT-Bench, 1 stream) | 185 tok/s | 205-210 tok/s | **+11-13 %** |
+| Decode, code (HumanEval, 1 stream) | 302 tok/s | 472-475 tok/s | **+56 %** |
+| Plain step, no drafter | 7.05 ms | 8.51 ms | **1.46 ms slower** |
+| Decode, 4 streams, total | 436.6 tok/s | 283 tok/s (story prompt) | not comparable: her prompt is not published |
+
+¹ 1210 image before the P2P gather; P2P adds a little (59.5K: 9,958 tok/s). 256K is not measured on the new image.
+
+- **Ahead:** prefill at every size measured, and decode on the standard prompts, where our MTP drafter takes more
+  tokens a round than her DFlash2.
+- **Behind:** only the plain step. Her 7.05 ms is from TensorFold `f350cd3e` with 91 patches (2026-11-01), never
+  measured on TensorFold 1.3.0, which we run ([details](#step-time-2026-12-20)). The plan to close it:
+  [docs/step-plan.md](docs/step-plan.md).
+- **Open:** several streams. Her single-stream 245.5 tok/s and 4-stream 436.6 tok/s use a prompt she does not name;
+  our story prompt drafts poorly, so these two rows say little either way.
+
+#### First measurement (2026-12-15, 16-patch image)
+
+The tables below are from the first image (Mia's 16-patch recipe, no 1210 stack, no P2P gather) and are kept as the
+starting point. Mia's numbers are copied from [her README](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold#performance)
 (both cards capped at 400 W, her default DFlash2 drafter). Ours are from [scripts/bench.py](scripts/bench.py)
 on the same engine and patches, cards uncapped. Deltas are ours against hers.
 
