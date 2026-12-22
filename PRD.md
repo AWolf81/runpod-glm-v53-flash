@@ -171,7 +171,7 @@ cost-per-result table ($/pelican, $/M output tokens).
 - **D4: done 2026-12-14.** `entrypoint.sh` follows Mia's `start.sh`, `scripts/prepare.sh` and the `runner.sh` it writes,
   at recipe commit `61ef814d`. Two differences: the `config.json` overlay is a directory of symlinks, because a RunPod
   container cannot bind-mount, and the paths are under `/workspace`. The build takes `ZIG_SHA256`, `ZIG_VERSION`,
-  `TF_REPO`, `SM` and `PATCHES_HASH` from her `config.sh` and `prepare.sh --label`.
+  `TF_REPO`, `SM` and `PATCHES_HASH` from their `config.sh` and `prepare.sh --label`.
 - **D5, budget: approved 2026-12-14.** One 2-GPU pod for about 2 hours ($11) for T1-T9.
 
 ## 10. Milestones

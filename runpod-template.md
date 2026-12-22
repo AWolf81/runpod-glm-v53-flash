@@ -4,7 +4,7 @@
 
 Serves GLM-5.3-Flash (EXL3 4bpw, TP=2 on two GPUs) with the TensorFold engine on port 8000: an OpenAI-compatible
 API with tool calls and image input, protected by an API key. Built from
-[Mia's AI Lab recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold) with her 1210 engine
+[Mia's AI Lab recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold) with their 1210 engine
 patch stack and three patches of ours (a prompt crash fix, a faster exchange between the GPUs, expert tiling for these cards). **Experimental.** Full docs, benchmarks and costs:
 https://github.com/AWolf81/runpod-glm-v53-flash
 

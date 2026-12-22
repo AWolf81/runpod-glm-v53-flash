@@ -247,7 +247,7 @@ def main():
                   "decode_total_tok_s": {"1": 245.5, "2": 336.6, "3": 385.5, "4": 436.6},
                   "prefill_fit_upto_40k": {"fixed_ms": 102, "marginal_tok_s": 6086},
                   "plain_step_ms": 7.05, "prose_tok_s": 185, "code_tok_s": 302,
-                  "note": "Mia: 400 W cap, DFlash2 drafter (her default); step, prose and code tok/s from her "
+                  "note": "Mia: 400 W cap, DFlash2 drafter (their default); step, prose and code tok/s from their "
                           "docs/handoff.md (91 patches, older engine)"}
     path.write_text(json.dumps(res, indent=1))
     print(f"saved {path}")

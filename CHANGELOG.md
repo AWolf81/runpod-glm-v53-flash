@@ -21,7 +21,7 @@
 ## v0.1.0 (2026-12-21), experimental
 
 First release: GLM-5.3-Flash on a RunPod pod with 2× RTX PRO 6000, from Mia's RTX recipe (`61ef814d`) with the
-96-patch engine stack of her 1210 DGX Spark recipe and our patches 0097-0099. RunPod template with
+96-patch engine stack of their 1210 DGX Spark recipe and our patches 0097-0099. RunPod template with
 [runpod-template.md](runpod-template.md) as its README.
 
 - Engine: TensorFold 1.3.0 (`81de26f6`) with Mia's 1210 stack (FP8 prompt kernels), 0097 (a TP=2 prompt crash with
@@ -57,7 +57,7 @@ First release: GLM-5.3-Flash on a RunPod pod with 2× RTX PRO 6000, from Mia's R
   prefill fit into fixed cost and rate). `scripts/set_topk.sh` for a speed experiment with fewer
   routed experts, no new image (edits the volume's `config.json`, keeps the original; answers change).
 - Speed test on a second pod (2026-12-16), results in the README: on the standard prompts DFlash2
-  matches Mia (prose 184.6 tok/s, code 470.5); plain step 10.96 ms against her 7.05 (engine, not
+  matches Mia (prose 184.6 tok/s, code 470.5); plain step 10.96 ms against their 7.05 (engine, not
   hardware); `HEAD=q8` -0.33 ms; prefill 34 ms fixed + 5,545 tok/s; DFlash2 2- and 3-stream decode
   filled in. `scripts/set_topk.sh 6` makes the engine fail to load (restart loop); marked as not
   working. Noted: `runpodctl pod update --env` merges variables and restarts the pod (~6 min, new

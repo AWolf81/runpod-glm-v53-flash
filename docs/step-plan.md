@@ -1,13 +1,13 @@
 # Plan: the plain decode step from 8.68 ms to 7 ms or below
 
 Written 2026-12-20. The plain step (`DRAFTER=none`, one row, `HEAD=q8`) is 8.68 ms on RunPod's 2x RTX PRO 6000 Server
-Edition with the 1210 engine stack plus our patches 0097 and 0098. Mia's 7.05 ms comes from her older 91-patch engine
+Edition with the 1210 engine stack plus our patches 0097 and 0098. Mia's 7.05 ms comes from their older 91-patch engine
 (TensorFold `f350cd3e`, 2026-11-01) on workstation cards capped at 400 W; it was never measured on TensorFold 1.3.0.
 
 ## Where the gap is
 
 `TF_GLM_PROF=1`, one row a step, P2P gather on (`results/p-prof/prof.txt`), against Mia's per-category breakdown of
-her old engine (`docs/glm-v2.md` in her RTX recipe, the 66-patch nsys scaled to 7.05 ms). The two group kernels
+their old engine (`docs/glm-v2.md` in their RTX recipe, the 66-patch nsys scaled to 7.05 ms). The two group kernels
 differently, so the gaps are rough; the profiler itself adds about 0.6 ms.
 
 | Part of a step | Ours | Mia (old engine) | Gap |

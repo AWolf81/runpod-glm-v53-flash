@@ -3,13 +3,13 @@
 #
 # The in-container part of Mia's host-side start.sh (recipe 61ef814d, Apache-2.0), PRD 5.2:
 #   1. checks  2. downloads the weights to /workspace  3. config.json overlay and chat template
-#   4. starts rank 1, then rank 0 (her runner.sh), waits for /health, retries with a smaller
-#      context when CONTEXT=auto and the engine refuses the window (her fit_context)
+#   4. starts rank 1, then rank 0 (their runner.sh), waits for /health, retries with a smaller
+#      context when CONTEXT=auto and the engine refuses the window (their fit_context)
 #   5. if one rank exits, stops the other and exits non-zero (RunPod restarts the container)
-# Differences from her start.sh: no Docker (we are the container), so the config.json overlay is
+# Differences from their start.sh: no Docker (we are the container), so the config.json overlay is
 # a directory of symlinks instead of a bind mount, and the paths are under /workspace.
 #
-# Settings come from the RunPod template's environment. Names and defaults follow her
+# Settings come from the RunPod template's environment. Names and defaults follow their
 # scripts/config.sh unless noted. See README.md.
 set -euo pipefail
 
@@ -208,7 +208,7 @@ export HF_HUB_OFFLINE=1   # the ranks never fetch anything
 
 # ---------- 3) config.json overlay and chat template ----------
 # Mia's inspect_model + model_overlay: a mixed-width EXL3 quant names avg_bits, not bits, and the
-# engine's GLM admission check wants quantization_config.bits == 4. Her start.sh mounts a patched
+# engine's GLM admission check wants quantization_config.bits == 4. Their start.sh mounts a patched
 # copy over /model/config.json; we serve a directory of symlinks to the checkpoint with the patched
 # config.json in it. The downloaded snapshot is never changed.
 overlay="$(python3 - "${MODEL_DIR}" "${STATE_DIR}/model-config.json" <<'PY'
@@ -243,7 +243,7 @@ if [[ "${overlay}" != none ]]; then
     log "config.json overlay: ${overlay}"
 fi
 
-# Chat template (Mia's CHAT_TEMPLATE=auto with EFFORT_LINE=thinking): with VISION=1 her vision
+# Chat template (Mia's CHAT_TEMPLATE=auto with EFFORT_LINE=thinking): with VISION=1 their vision
 # template, else the checkpoint's own, with the "Reasoning Effort" line written only when thinking
 # is on, so a thinking-off prompt does not carry "Reasoning Effort: Max".
 TEMPLATE_FILE=""

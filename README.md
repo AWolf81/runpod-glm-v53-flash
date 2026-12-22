@@ -21,7 +21,7 @@ costs per result, with the same tests as [runpod-deepseek-v41-flash](https://git
 
 **Against Mia's published numbers** ([details](#against-mias-published-table)): prefill is 13-66 % faster,
 decode in use is ahead (prose +11-13 %, code +56 %), and only the plain engine step is still slower (8.51 ms
-against 7.05 ms, which she measured on an older engine).
+against 7.05 ms, which they measured on an older engine).
 
 ## How it fits together
 
@@ -115,7 +115,7 @@ runpod-template.md)"`. The allowed CUDA versions (13.x) and making the template 
 | `NSYS` | `0` | `1`: profiling only. Installs Nsight Systems and starts each rank under `nsys launch` (sessions `tf-r0`, `tf-r1`); `scripts/exp_sweep.sh` records a window with `nsys start`/`stop` |
 | `TF_EXL3_DOWN_SK` | `2` | The routed experts' down projection in 2 K slices (patch 0099; 0.26 ms a step faster on RunPod's cards, bits unchanged). `1`: the fused down tuned for GB10 |
 | `GLM_MODEL` | empty | `v2-4bpw` serves Mia's `mul1` 4-bit checkpoint (pins.env) from its own folder instead; not tested yet |
-| `KV`, `KV_PAGES`, `DENSE`, `MEMORY_RESERVE_GIB`, `MAX_TOKENS`, `PROMPT_CACHE_GIB`, `SERVE_EXTRA_ARGS` | Mia's defaults | same meaning as in her `scripts/config.sh` |
+| `KV`, `KV_PAGES`, `DENSE`, `MEMORY_RESERVE_GIB`, `MAX_TOKENS`, `PROMPT_CACHE_GIB`, `SERVE_EXTRA_ARGS` | Mia's defaults | same meaning as in their `scripts/config.sh` |
 Any other `TF_*`, `TENSORFOLD_*` or `NCCL_*` variable reaches the ranks unchanged.
 
 How a boot works ([entrypoint.sh](entrypoint.sh), the in-container part of Mia's `start.sh`):
@@ -126,7 +126,7 @@ How a boot works ([entrypoint.sh](entrypoint.sh), the in-container part of Mia's
 3. Adds `quantization_config.bits: 4` to a copy of `config.json` (the engine's check wants it for
    the mixed-width EXL3 quant) and serves the checkpoint through a directory of symlinks with that
    copy, `/workspace/.state/model-view`. Mia's start.sh bind-mounts the copy instead, which a RunPod
-   container cannot. Writes her chat template with the effort line only for thinking requests.
+   container cannot. Writes their chat template with the effort line only for thinking requests.
 4. Starts rank 1 (GPU 1), then rank 0 (GPU 0, HTTP), and waits for `/health`. With `CONTEXT=auto`
    it tries 1M tokens first; if the engine refuses with its memory figures it starts again with the
    window they allow (the KV budget less the other streams' fixed parts), and keeps that window for
@@ -184,8 +184,8 @@ Cost per result at $5.38/hr:
 #### Where we stand (2026-12-22)
 
 Current image: Mia's 1210 patch stack, P2P gather (0098), `TF_EXL3_DOWN_SK=2` (0099), `HEAD=q8`, MTP drafter.
-Mia's numbers are from [her README](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold#performance)
-and her `docs/handoff.md` (both cards capped at 400 W).
+Mia's numbers are from [their README](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold#performance)
+and their `docs/handoff.md` (both cards capped at 400 W).
 
 | Metric | Mia | Ours | Result |
 |---|---:|---:|---|
@@ -196,24 +196,24 @@ and her `docs/handoff.md` (both cards capped at 400 W).
 | Decode, prose (MT-Bench, 1 stream) | 185 tok/s | 205-210 tok/s | **+11-13 %** |
 | Decode, code (HumanEval, 1 stream) | 302 tok/s | 472-475 tok/s | **+56 %** |
 | Plain step, no drafter | 7.05 ms | 8.51 ms | **1.46 ms slower** |
-| Decode, 4 streams, total | 436.6 tok/s | 283 tok/s (story prompt) | not comparable: her prompt is not published |
+| Decode, 4 streams, total | 436.6 tok/s | 283 tok/s (story prompt) | not comparable: their prompt is not published |
 
 ¹ 1210 image before the P2P gather; P2P adds a little (59.5K: 9,958 tok/s). 256K is not measured on the new image.
 
 - **Ahead:** prefill at every size measured, and decode on the standard prompts, where our MTP drafter takes more
-  tokens a round than her DFlash2.
-- **Behind:** only the plain step. Her 7.05 ms is from TensorFold `f350cd3e` with 91 patches (2026-11-01), never
+  tokens a round than their DFlash2.
+- **Behind:** only the plain step. Their 7.05 ms is from TensorFold `f350cd3e` with 91 patches (2026-11-01), never
   measured on TensorFold 1.3.0, which we run ([details](#step-time-2026-12-20)). The plan to close it:
   [docs/step-plan.md](docs/step-plan.md).
-- **Open:** several streams. Her single-stream 245.5 tok/s and 4-stream 436.6 tok/s use a prompt she does not name;
+- **Open:** several streams. Their single-stream 245.5 tok/s and 4-stream 436.6 tok/s use a prompt they do not name;
   our story prompt drafts poorly, so these two rows say little either way.
 
 #### First measurement (2026-12-15, 16-patch image)
 
 The tables below are from the first image (Mia's 16-patch recipe, no 1210 stack, no P2P gather) and are kept as the
-starting point. Mia's numbers are copied from [her README](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold#performance)
-(both cards capped at 400 W, her default DFlash2 drafter). Ours are from [scripts/bench.py](scripts/bench.py)
-on the same engine and patches, cards uncapped. Deltas are ours against hers.
+starting point. Mia's numbers are copied from [their README](https://github.com/MiaAI-Lab/GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold#performance)
+(both cards capped at 400 W, their default DFlash2 drafter). Ours are from [scripts/bench.py](scripts/bench.py)
+on the same engine and patches, cards uncapped. Deltas are ours against theirs.
 
 | Prefill, prompt tokens | 4K | 8K | 16K | 32K | 64K | 128K | 256K |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -240,7 +240,7 @@ it. Our prompts came out about 9 % shorter than the target sizes; tok/s is compa
 
 ¹ 2026-12-16, same image, prompt and settings, another pod (1 / 4 streams that day: 134.7 / 259.6).
 
-Decode: Mia does not publish her prompt. Ours is "write a long, detailed story about a lighthouse
+Decode: Mia does not publish their prompt. Ours is "write a long, detailed story about a lighthouse
 keeper", 1,024 tokens a stream, which drafts poorly (about half of the drafted tokens accepted).
 With DFlash2 at one stream, a code prompt ("Python Fibonacci function") gives 246-268 tok/s
 (0 to +9 %) and an explanation ("GPU matrix multiplication") 184-201 tok/s (-25 to -18 %); see
@@ -248,13 +248,13 @@ With DFlash2 at one stream, a code prompt ("Python Fibonacci function") gives 24
 
 ### Why decode is below Mia's table
 
-- **Update 2026-12-16:** on fixed standard prompts DFlash2 matches Mia's prose and beats her code
+- **Update 2026-12-16:** on fixed standard prompts DFlash2 matches Mia's prose and beats their code
   figure; the engine step itself is 3.9 ms slower. See [Speed test (2026-12-16)](#speed-test-2026-12-16).
 - **The prompt.** Drafted decode speed follows how predictable the text is. One stream with DFlash2:
   a long story 127-135 tok/s, "explain GPU matrix multiplication" 184-201, "Python Fibonacci
   function" 246-268 (Mia's table: 245.5). Thinking and temperature change little.
 - **Rounds are about 30 % slower than Mia's notes**: 14.4 ms a DFlash2 round at one stream
-  ([mia_dec.py](scripts/mia_dec.py)), against roughly 11 ms in her notes from an older engine build.
+  ([mia_dec.py](scripts/mia_dec.py)), against roughly 11 ms in their notes from an older engine build.
   `TF_GLM_PROF=1` puts 4.3 ms of a 12.4 ms round in the routed experts and only 1.3 ms in the
   exchanges between the GPUs, so the GPU pair (on two CPU sockets here) is not the main cause.
   Tried without gain: `TF_GLM_L2PF=1` (+1.5 % round time) and pinning each rank to its GPU's CPU
@@ -295,13 +295,13 @@ Prefill, fit up to 40K prompt tokens: 34 ms fixed and 5,545 tok/s a further toke
 
 What it shows:
 
-- **In use, DFlash2 matches Mia**: prose 184.6 against her 185 tok/s, code 470.5 against 302. Yesterday's
+- **In use, DFlash2 matches Mia**: prose 184.6 against their 185 tok/s, code 470.5 against 302. Yesterday's
   "30 % behind" came from the prompts and timing through the proxy, not the engine. Our drafter takes
   more tokens a round, which makes up for the slower rounds.
-- **The engine step is 3.9 ms slower than her notes** (10.96 against 7.05 ms). Not the GPU link (NODE
+- **The engine step is 3.9 ms slower than their notes** (10.96 against 7.05 ms). Not the GPU link (NODE
   and SYS within 0.2 ms), not power (under half the limit), not the memory P-state (P0). Ours is close
-  to her unpatched 9.37 ms, so the difference is most likely her later engine work (91 patches against
-  the 16 in her published recipe). Closing it means porting engine patches, not changing settings.
+  to their unpatched 9.37 ms, so the difference is most likely their later engine work (91 patches against
+  the 16 in their published recipe). Closing it means porting engine patches, not changing settings.
 - **The 120 ms extra prefill cost a request is gone**: it was the proxy and client timing. What is left
   is about 9 % less prefill speed a token.
 - **`HEAD=q8`** saves 0.33 ms a step (3 %), Mia's note says 2-4 %. Small and safe; not made the default.
@@ -323,7 +323,7 @@ Open for a next run:
 - ~~The new image's `CONTEXT=auto` fix~~: tested 2026-12-19 (1M refused, retried at 662,528, LIVE).
 - ~~`DENSE=q6` / `q4` step time with a quality check~~: done 2026-12-20, see [Step time](#step-time-2026-12-20).
 - ~~The 9 % prefill rate~~: the 1210 engine is 24-59 % faster than the 16-patch one, see Prefill tuning.
-- Where Mia's 7.05 ms comes from: her table is from 2026-11-01, an older TensorFold (`f350cd3e`) with 91-111
+- Where Mia's 7.05 ms comes from: their table is from 2026-11-01, an older TensorFold (`f350cd3e`) with 91-111
   patches; see [Step time](#step-time-2026-12-20).
 
 ### Prefill tuning (plan; results below)
@@ -343,7 +343,7 @@ offers instead, all as pod variables (every `TF_*` reaches both ranks; restart t
 
 Not worth a run here: power caps (Mia's largest lever, +4.7 %, is lifting GPU0's cap from 400 W; ours are uncapped at
 600 W), `PREFILL_SHARE` (only splits time between a long prompt and other streams' decode, no faster alone),
-`W8A8=1` (+4-6 %, but failed Mia's quality gate) and the remaining items in her §5.3, which are engine changes.
+`W8A8=1` (+4-6 %, but failed Mia's quality gate) and the remaining items in their §5.3, which are engine changes.
 
 Run, one pod, about an hour (~$6): for each row, `runpodctl pod update <id> --env` with **every** key of the table
 (it merges: `TF_GLM_CHUNK_SOLO=2048`, `TF_GLM_OVERLAP_PIECES=3` and `TF_GLM_INDEX_CUDA=1` are the defaults), wait for
@@ -457,18 +457,18 @@ KDA 2.28, router 1.48, MLA 1.0-1.9 (grows with the position), exchanges between 
 1.8, head 0.43, dense 0.21, shared 0.19. Wall time equals GPU time (10.17 against 10.12 ms), so the GPU never
 waits for launches: CUDA graphs would not help; the time is in the kernels themselves.
 
-**Mia's 7.05 ms is from another engine.** Her README's performance table and `docs/handoff.md` (7.05 ms, 185 / 302
-tok/s) date from 2026-11-01: TensorFold `f350cd3e` with 91 patches (111 by 2026-11-12). On 2026-11-20 she moved the
+**Mia's 7.05 ms is from another engine.** Their README's performance table and `docs/handoff.md` (7.05 ms, 185 / 302
+tok/s) date from 2026-11-01: TensorFold `f350cd3e` with 91 patches (111 by 2026-11-12). On 2026-11-20 they moved the
 recipe to TensorFold 1.3.0 (`81de26f6`) with 13-16 patches, saying most of the stack is upstream now, and did not
-measure the table again (her changelog gives 124.3 tok/s thinking off, 249.7 thinking on, prompts not stated). We
+measure the table again (their changelog gives 124.3 tok/s thinking off, 249.7 thinking on, prompts not stated). We
 build 1.3.0, so the 7.05 ms has never been measured on the engine we run. To compare like with like, the old stack
-(her commit `9f1b334`, "main matches the deployment's stack", or `fc1ee3a`) can be built and timed on the same pod.
+(their commit `9f1b334`, "main matches the deployment's stack", or `fc1ee3a`) can be built and timed on the same pod.
 
 ### One-host P2P gather (2026-12-20)
 
 The profile above puts 1.8 ms a step in the exchanges between the GPUs. TensorFold 1.3.0 sends every one of them
 (about 90 a step) through NCCL: its only faster path is RoCE verbs between two boxes, which a RunPod pod does not
-have. Mia's old RTX engine had a one-shot gather by CUDA IPC peer stores (her patch 0034, 3.3 µs a gather). Patch
+have. Mia's old RTX engine had a one-shot gather by CUDA IPC peer stores (their patch 0034, 3.3 µs a gather). Patch
 [0098](patches/engine-extra/README.md) ports it onto 1.3.0 and the 1210 stack. One pod, `HEAD=q8`, no drafter,
 [scripts/exp_p2p.sh](scripts/exp_p2p.sh), raw: `results/p-*`. About 45 min, ~$4.
 
@@ -487,8 +487,8 @@ have. Mia's old RTX engine had a one-shot gather by CUDA IPC peer stores (her pa
 - Prefill with P2P on: 4K 6,727, 16K 9,245, 59.5K 9,958 tok/s; the 59.5K case that crashed the unfixed 1210 stack ran
   clean.
 
-The plain step is now 8.55-8.68 ms against the 7.05 ms of Mia's old engine on her cards. In use (MTP, standard
-prompts) it is ahead of her published table for both prose and code.
+The plain step is now 8.55-8.68 ms against the 7.05 ms of Mia's old engine on their cards. In use (MTP, standard
+prompts) it is ahead of their published table for both prose and code.
 
 Next: [docs/step-plan.md](docs/step-plan.md), the plan from 8.68 ms to 7 ms or below.
 
